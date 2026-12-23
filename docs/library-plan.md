@@ -71,3 +71,23 @@ Unknown until opened: what's actually inside the zimgit packs (third-party curat
 - Size of passages (150 vs 300 words): smaller is cheaper to read but loses context. Measure on L1.
 - Mini Wikipedia (summaries only) may be too thin for exact figures. That's the reason to test it before downloading big ones.
 - Show the menu to the user too, so they see what it chose?
+
+## Rev 2 (2026-12-23): what the inventory found (docs/library-inventory-wave1*.md)
+- **HTML archives:** ~195k articles, ~410 MB of plain text (~108M tokens).
+  - Stack Exchange: ~35–45% of pages are junk (user profiles, tag listings) → skip `users/`, `questions/tagged`, "Highest Voted" pages.
+  - Wikipedia *mini* = lead paragraph only (0 section headings), so it's thin on exact figures, as expected.
+  - CDC = Yellow Book 2024 + travel pages (rich, 8 headings/article; per-country packing lists repeat → dedupe).
+  - NHS medicines: clean, 6 headings/article.
+- **The zimgit packs and military medicine are PDFs, not web pages:** 184 PDFs, 22k pages, ~31M chars.
+  - **48 are duplicates:** the post-disaster pack contains the water/food/medicine/knots packs. Index each PDF once (by hash).
+  - Titles in the files are messy ("Microsoft Word - 47C17E55…", "Food Preparation (6).pdf") → derive titles from page 1, plus a manual title table for the important ones.
+  - **19 PDFs are scanned images (no text)**, incl. the US Army Special Forces Medical Handbook, Bandaging and Splinting, Family Guide Emergency Health Care. They need OCR (`sudo apt install ocrmypdf tesseract-ocr`, one-time, slow). Later wave.
+  - Gems: Where There Is No Doctor (2011), Hospital Corpsman 1–3, Ship's Medicine Chest, First Aid (FM 4-25.11), Field Sanitation, Preventive Medicine, Wound Closure Manual, HHS Pandemic Influenza Plan, FEMA P-1029, Nuclear War Survival Skills, WA DOH emergency water (has the bleach table).
+  - Lots of hobby material (recipes, regional hunting guides, foraging zines) → lowest tier.
+- **Conflict example, already found:** a hobby water PDF says "4 drops of bleach per gallon as a preservative", while health-department guidance gives the disinfection dose. This is exactly why source tiers + showing both matter.
+- **Estimated index:** ~0.45 GB of text + FTS ≈ ~1 GB on disk; one-time build ≈ 10–30 min (PDF text extraction is fast: all 184 in 37 s).
+
+### Proposed tiers
+1. **official:** CDC, NHS, FEMA/HHS/DHS, US military manuals, state health departments.
+2. **reference:** Wikipedia, Hesperian (Where There Is No Doctor), Nuclear War Survival Skills, Gutenberg classics.
+3. **community/hobby:** Stack Exchange answers, recipe/hunting/foraging/bushcraft PDFs.

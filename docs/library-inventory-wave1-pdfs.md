@@ -1,0 +1,201 @@
+# PDFs inside the wave 1 archives (2026-12-23)
+
+## irp.fas.org_en_military-medicine_2026-10.zim: 24 PDFs
+- `bandage.pdf` · **Bandaging and Splinting** · 85 p · 2.8 MB · SCANNED (no text layer: needs OCR)
+- `childbirth.pdf` · **Emergency Childbirth** · 13 p · 0.6 MB · SCANNED (no text layer: needs OCR)
+- `corpsman-pt1.pdf` · **Hospital Corpsman (part 1 of 3)** · 140 p · 4.5 MB · 2406 chars/page
+- `corpsman-pt2.pdf` · **Hospital Corpsman (Part 2 of 3)** · 178 p · 2.3 MB · 2860 chars/page
+- `corpsman-pt3.pdf` · **Hospital Corpsman (Part 3 of 3)** · 266 p · 4.9 MB · 1905 chars/page
+- `dental.pdf` · **Disinfection and Sterilization of Dental Instruments and Materials** · 16 p · 2.4 MB · SCANNED (no text layer: needs OCR)
+- `dosimetry.pdf` · **Personnel Dosimetry Guidance** · 30 p · 0.2 MB · 2854 chars/page
+- `duequip.pdf` · **Handling Procedures for Equipment Contaminated with DU** · 48 p · 0.5 MB · 2024 chars/page
+- `family.pdf` · **Family Guide Emergency Health Care** · 84 p · 4.1 MB · SCANNED (no text layer: needs OCR)
+- `first.pdf` · **First Aid** · 224 p · 2.4 MB · 1128 chars/page
+- `malaria.pdf` · **Malaria Prevention and Control - Pocket Guide** · 122 p · 0.4 MB · 1396 chars/page
+- `milderm.pdf` · **Military Dermatology (Redacted)** · 624 p · 2.9 MB · 2758 chars/page
+- `preventive.pdf` · **Preventive Medicine** · 139 p · 0.6 MB · 3217 chars/page
+- `prevserv.pdf` · **Preventive Medicine Services** · 126 p · 2.1 MB · 1601 chars/page
+- `rhpm.pdf` · **Radiation Health Protection Manual** · 58 p · 1.1 MB · 3122 chars/page
+- `sanitation.pdf` · **Unit Field Sanitation Team** · 238 p · 2.0 MB · 1493 chars/page
+- `sfhandbook-pt1.pdf` · **US Army Special Forces Medical Handbook (part 1 of 3)** · 142 p · 5.9 MB · SCANNED (no text layer: needs OCR)
+- `sfhandbook-pt2.pdf` · **US Army Special Forces Military Handbook (Part 2 of 3)** · 142 p · 4.8 MB · SCANNED (no text layer: needs OCR)
+- `sfhandbook-pt3.pdf` · **US Army Special Forces Medical Handbook (Part 3 of 3)** · 123 p · 5.9 MB · SCANNED (no text layer: needs OCR)
+- `ships.pdf` · **Ship's Medicine Chest and Medical Aid at Sea** · 410 p · 2.9 MB · 1640 chars/page
+- `soldiers.pdf` · **First Aid for Soldier** · 305 p · 4.2 MB · 856 chars/page
+- `sterile.pdf` · **Sterilizing Medical, Surgical, Dental, and Veterinary Materiel** · 7 p · 0.1 MB · 2175 chars/page
+- `surghand.pdf` · **Division and Brigade Surgeon's Handbook** · 145 p · 1.5 MB · 1732 chars/page
+- `warpsychiatry.pdf` · **War Psychiatry** · 510 p · 5.5 MB · 3400 chars/page
+
+## wwwnc.cdc.gov_en_all_2024-11.zim: 5 PDFs
+- `xdr-typhoid-fever-pakistan-thn-bengali-h.pdf` · **XDR Typhoid Fever in Pakistan (Bengali translation)** · 2 p · 0.2 MB · 1064 chars/page
+- `xdr-typhoid-fever-pakistan-thn-hindi-h.pdf` · **XDR Typhoid Fever in Pakistan (Hindi translation)** · 2 p · 0.2 MB · 1206 chars/page
+- `xdr-typhoid-fever-pakistan-thn-urdu-h.pdf` · **XDR Typhoid Fever in Pakistan (Urdu translation)** · 2 p · 0.2 MB · 1393 chars/page
+- `zika-travel-brochure-508.pdf` · **Zika: A CDC Guide for Travelers** · 10 p · 1.1 MB · 262 chars/page
+- `zika-travel-brochure-sp.pdf` · **Una guía de los CDC para LOS viajeros** · 10 p · 1.1 MB · 348 chars/page
+
+## zimgit-food-preparation_en_2025-04.zim: 17 PDFs
+- `Food Preparation (1).pdf` · **Subject:** · 44 p · 0.2 MB · 1006 chars/page
+- `Food Preparation (10).pdf` · **PB724** · 50 p · 2.2 MB · 1918 chars/page
+- `Food Preparation (11).pdf` · **Traditional fermented food and beverages for improved livelihoods** · 86 p · 1.4 MB · 1530 chars/page
+- `Food Preparation (12).pdf` · **Complete Guide to** · 36 p · 3.2 MB · 1751 chars/page
+- `Food Preparation (13).pdf` · **MoreJerky.max** · 4 p · 0.1 MB · SCANNED (no text layer: needs OCR)
+- `Food Preparation (14).pdf` · **Microsoft Word - 12-e-revisie 20-11-04 edited.doc** · 86 p · 0.7 MB · 1163 chars/page
+- `Food Preparation (15).pdf` · **drying fruits/vegs new** · 12 p · 0.6 MB · 2086 chars/page
+- `Food Preparation (16).pdf` · **Microsoft Word - Drying technologies.doc** · 4 p · 0.2 MB · 1333 chars/page
+- `Food Preparation (17).pdf` · **Solar Dehydrator.PDF** · 12 p · 0.5 MB · 1539 chars/page
+- `Food Preparation (2).pdf` · **file://C:\WINDOWS\Desktop\Campout\eBay%20Recipes\CampRecipes.ht** · 150 p · 1.5 MB · 1440 chars/page
+- `Food Preparation (21).pdf` · **FERMENTING GUIDE** · 32 p · 17.3 MB · 755 chars/page
+- `Food Preparation (3).pdf` · **Colonial New England Recipes** · 22 p · 1.2 MB · 1267 chars/page
+- `Food Preparation (4).pdf` · **1999_Dutch_Oven_Cookbook.pdf** · 27 p · 0.1 MB · 1725 chars/page
+- `Food Preparation (5).pdf` · **SEASONING YOUR DUTCH OVEN** · 267 p · 0.6 MB · 1112 chars/page
+- `Food Preparation (6).pdf` · **F A M O U S R E C IP E S** · 247 p · 59.5 MB · 1174 chars/page
+- `Food Preparation (7).pdf` · **Microsoft Word - 60 Gift Mixes in-a-jar Recipes!!! (2)** · 32 p · 0.2 MB · 1507 chars/page
+- `Food Preparation (8).pdf` · **Unusual Old World and American Recipes - 1972** · 24 p · 2.7 MB · 3027 chars/page
+
+## zimgit-knots_en_2024-08.zim: 11 PDFs
+- `Knots (1).pdf` · **BASIC KNOTS** · 49 p · 1.1 MB · 826 chars/page
+- `Knots (10).pdf` · **Microsoft Word - pionnering book.doc** · 18 p · 2.0 MB · 967 chars/page
+- `Knots (11).pdf` · **?** · 160 p · 8.3 MB · SCANNED (no text layer: needs OCR)
+- `Knots (2).pdf` · **Knots** · 4 p · 0.6 MB · 1088 chars/page
+- `Knots (3).pdf` · **"An incredible amount of extremely useful** · 152 p · 1.6 MB · 827 chars/page
+- `Knots (4).pdf` · **Unknown** · 31 p · 1.6 MB · 1250 chars/page
+- `Knots (5).pdf` · **The Project Gutenberg eBook of Knots, Splices and Rope Work, by A. Hyatt Verrill** · 75 p · 2.4 MB · 928 chars/page
+- `Knots (6).pdf` · **uta4394.tmp** · 45 p · 1.1 MB · 637 chars/page
+- `Knots (7).pdf` · **?** · 76 p · 3.0 MB · SCANNED (no text layer: needs OCR)
+- `Knots (8).pdf` · **Microsoft Word - 47C17E55-4E6F-2881C8.doc** · 28 p · 0.5 MB · SCANNED (no text layer: needs OCR)
+- `Knots (9).pdf` · **Working with Heifers** · 6 p · 0.1 MB · 1312 chars/page
+
+## zimgit-medicine_en_2024-08.zim: 12 PDFs
+- `First Aid and Medicine (1).pdf` · **Chapter 08 Mark I** · 488 p · 7.6 MB · 1160 chars/page
+- `First Aid and Medicine (10).pdf` · **Where There** · 205 p · 7.5 MB · 1181 chars/page
+- `First Aid and Medicine (11).pdf` · **Where There Is No Doctor 2011** · 503 p · 6.3 MB · 1764 chars/page
+- `First Aid and Medicine (12).pdf` · **U.S. MARINE CORPS** · 375 p · 13.9 MB · 1199 chars/page
+- `First Aid and Medicine (2).pdf` · **Care for pregnancy, birth,** · 544 p · 13.7 MB · 1492 chars/page
+- `First Aid and Medicine (3).pdf` · **42511cvr** · 224 p · 2.5 MB · 1128 chars/page
+- `First Aid and Medicine (4).pdf` · **HHS Pandemic Influenza Plan** · 396 p · 6.0 MB · 2233 chars/page
+- `First Aid and Medicine (5).pdf` · **Wound Closure Manual** · 127 p · 1.4 MB · 2512 chars/page
+- `First Aid and Medicine (7).pdf` · **Microsoft Word - 429AE2A1-2035-203AED.doc** · 213 p · 4.1 MB · 1970 chars/page
+- `First Aid and Medicine (8).pdf` · **Personal                                                       Wilderness EMS** · 26 p · 0.3 MB · 1960 chars/page
+- `First Aid and Medicine (9).pdf` · **Microsoft Word - under the tongue diagnosis.doc** · 24 p · 0.1 MB · 613 chars/page
+- `Knots (1).pdf` · **BASIC KNOTS** · 49 p · 1.1 MB · 826 chars/page
+
+## zimgit-post-disaster_en_2024-05.zim: 108 PDFs
+- `Emergency Preparedness (1).pdf` · **Emergency Preparedness** · 24 p · 1.3 MB · 488 chars/page
+- `Emergency Preparedness (10).pdf` · **?** · 576 p · 52.4 MB · SCANNED (no text layer: needs OCR)
+- `Emergency Preparedness (11).pdf` · **HOW TO AVOID GETTING LOST** · 21 p · 3.0 MB · 1272 chars/page
+- `Emergency Preparedness (12).pdf` · **Survival** · 676 p · 21.0 MB · 956 chars/page
+- `Emergency Preparedness (13).pdf` · **?** · 157 p · 47.4 MB · SCANNED (no text layer: needs OCR)
+- `Emergency Preparedness (14).pdf` · **SURVIVAL MANUAL** · 180 p · 4.2 MB · 1132 chars/page
+- `Emergency Preparedness (15).pdf` · **SURVIVAL   MANUAL** · 187 p · 3.7 MB · 1119 chars/page
+- `Emergency Preparedness (16).pdf` · **Author:          Patrick Dyer** · 443 p · 7.2 MB · 1380 chars/page
+- `Emergency Preparedness (17).pdf` · **The Prepper Phone** · 7 p · 0.5 MB · 1880 chars/page
+- `Emergency Preparedness (2).pdf` · **Obtain a 3 Month Supply in 12 Weeks                                                       ** · 2 p · 0.1 MB · 4252 chars/page
+- `Emergency Preparedness (3).pdf` · **Environmental Education: Water Purification by Evaporation and Condensation, June 1998** · 1 p · 0.0 MB · 1533 chars/page
+- `Emergency Preparedness (4).pdf` · **Author:** · 14 p · 0.9 MB · 1978 chars/page
+- `Emergency Preparedness (5).pdf` · **Recommended Supplies - Checklist** · 2 p · 0.2 MB · 1298 chars/page
+- `Emergency Preparedness (6).pdf` · **Ready Kids - Family Supply List** · 2 p · 0.1 MB · 1165 chars/page
+- `Emergency Preparedness (7).pdf` · **Emergency Preparedness Guidelines for Levees** · 40 p · 0.9 MB · 1453 chars/page
+- `Emergency Preparedness (8).pdf` · **Author:          TedCogdell** · 20 p · 0.4 MB · 1417 chars/page
+- `Emergency Preparedness (9).pdf` · **Personal                                                       Wilderness EMS** · 26 p · 0.3 MB · 1960 chars/page
+- `First Aid and Medicine (1).pdf` · **Chapter 08 Mark I** · 488 p · 7.6 MB · 1160 chars/page
+- `First Aid and Medicine (10).pdf` · **Where There** · 205 p · 7.5 MB · 1181 chars/page
+- `First Aid and Medicine (11).pdf` · **Where There Is No Doctor 2011** · 503 p · 6.3 MB · 1764 chars/page
+- `First Aid and Medicine (12).pdf` · **U.S. MARINE CORPS** · 375 p · 13.9 MB · 1199 chars/page
+- `First Aid and Medicine (2).pdf` · **Care for pregnancy, birth,** · 544 p · 13.7 MB · 1492 chars/page
+- `First Aid and Medicine (3).pdf` · **42511cvr** · 224 p · 2.5 MB · 1128 chars/page
+- `First Aid and Medicine (4).pdf` · **HHS Pandemic Influenza Plan** · 396 p · 6.0 MB · 2233 chars/page
+- `First Aid and Medicine (5).pdf` · **Wound Closure Manual** · 127 p · 1.4 MB · 2512 chars/page
+- `First Aid and Medicine (6).pdf` · **Around the Farm** · 278 p · 2.3 MB · 1536 chars/page
+- `First Aid and Medicine (7).pdf` · **Microsoft Word - 429AE2A1-2035-203AED.doc** · 213 p · 4.1 MB · 1970 chars/page
+- `First Aid and Medicine (8).pdf` · **Personal                                                       Wilderness EMS** · 26 p · 0.3 MB · 1960 chars/page
+- `First Aid and Medicine (9).pdf` · **Microsoft Word - under the tongue diagnosis.doc** · 24 p · 0.1 MB · 613 chars/page
+- `Food Preparation (1).pdf` · **Subject:** · 44 p · 0.2 MB · 1006 chars/page
+- `Food Preparation (10).pdf` · **PB724** · 50 p · 2.2 MB · 1918 chars/page
+- `Food Preparation (11).pdf` · **Traditional fermented food and beverages for improved livelihoods** · 86 p · 1.4 MB · 1530 chars/page
+- `Food Preparation (12).pdf` · **Complete Guide to** · 36 p · 3.2 MB · 1751 chars/page
+- `Food Preparation (13).pdf` · **MoreJerky.max** · 4 p · 0.1 MB · SCANNED (no text layer: needs OCR)
+- `Food Preparation (14).pdf` · **Microsoft Word - 12-e-revisie 20-11-04 edited.doc** · 86 p · 0.7 MB · 1163 chars/page
+- `Food Preparation (15).pdf` · **drying fruits/vegs new** · 12 p · 0.6 MB · 2086 chars/page
+- `Food Preparation (16).pdf` · **Microsoft Word - Drying technologies.doc** · 4 p · 0.2 MB · 1333 chars/page
+- `Food Preparation (17).pdf` · **Solar Dehydrator.PDF** · 12 p · 0.5 MB · 1539 chars/page
+- `Food Preparation (18).pdf` · **Colonial Garden Plants** · 78 p · 3.8 MB · 1569 chars/page
+- `Food Preparation (19).pdf` · **HOW TO START A** · 21 p · 3.6 MB · 1587 chars/page
+- `Food Preparation (2).pdf` · **file://C:\WINDOWS\Desktop\Campout\eBay%20Recipes\CampRecipes.ht** · 150 p · 1.5 MB · 1440 chars/page
+- `Food Preparation (20).pdf` · **Report Title** · 6 p · 1.1 MB · 905 chars/page
+- `Food Preparation (21).pdf` · **FERMENTING GUIDE** · 32 p · 17.3 MB · 755 chars/page
+- `Food Preparation (22).pdf` · **The Complete Guide** · 79 p · 2.2 MB · 1063 chars/page
+- `Food Preparation (23).pdf` · **www.seedalliance.org/uploads/publications/Seed_Saving_Guide.pdf** · 30 p · 5.5 MB · 3621 chars/page
+- `Food Preparation (25).pdf` · **The Complete Guide to** · 80 p · 47.2 MB · 1958 chars/page
+- `Food Preparation (3).pdf` · **Colonial New England Recipes** · 22 p · 1.2 MB · 1267 chars/page
+- `Food Preparation (4).pdf` · **1999_Dutch_Oven_Cookbook.pdf** · 27 p · 0.1 MB · 1725 chars/page
+- `Food Preparation (5).pdf` · **SEASONING YOUR DUTCH OVEN** · 267 p · 0.6 MB · 1112 chars/page
+- `Food Preparation (6).pdf` · **F A M O U S R E C IP E S** · 247 p · 59.5 MB · 1174 chars/page
+- `Food Preparation (7).pdf` · **Microsoft Word - 60 Gift Mixes in-a-jar Recipes!!! (2)** · 32 p · 0.2 MB · 1507 chars/page
+- `Food Preparation (8).pdf` · **Unusual Old World and American Recipes - 1972** · 24 p · 2.7 MB · 3027 chars/page
+- `Foraging (1).pdf` · **2011 wild edible directory.pdf** · 76 p · 6.4 MB · 1160 chars/page
+- `Foraging (10).pdf` · **Shellfish Foraging Guide to Port Susan and** · 24 p · 2.4 MB · 1551 chars/page
+- `Foraging (11).pdf` · **Microsoft Word - RIVERSIDEpocket-5May2k11.doc** · 50 p · 2.1 MB · 458 chars/page
+- `Foraging (2).pdf` · **Urban Foraging** · 166 p · 35.7 MB · 717 chars/page
+- `Foraging (3).pdf` · **Field guide to common macrofungi in eastern forests and their ecosystem functions** · 90 p · 5.9 MB · 514 chars/page
+- `Foraging (4).pdf` · **Colorado Forage Guide** · 39 p · 7.9 MB · 2421 chars/page
+- `Foraging (5).pdf` · **?** · 28 p · 16.8 MB · SCANNED (no text layer: needs OCR)
+- `Foraging (6).pdf` · **Mushrooms: From Forest to Plate** · 42 p · 1.4 MB · SCANNED (no text layer: needs OCR)
+- `Foraging (7).pdf` · **A Guide to Missouri's Edible and Poisonous Mushrooms** · 48 p · 2.2 MB · 655 chars/page
+- `Foraging (8).pdf` · **Northern Forest Foraging Guide** · 19 p · 1.3 MB · 1527 chars/page
+- `Foraging (9).pdf` · **Microsoft Word - URBANpocket-11nov.doc** · 60 p · 3.9 MB · 469 chars/page
+- `Hunting Trapping (1).pdf` · **Basic Hunting** · 68 p · 3.5 MB · 1263 chars/page
+- `Hunting Trapping (10).pdf` · **file://C:\Documents and Settings\Stuart Goring\My Documents\Cam** · 240 p · 13.2 MB · 2205 chars/page
+- `Hunting Trapping (11).pdf` · **The Basics of Turkey Hunting in Washington** · 24 p · 2.4 MB · 1514 chars/page
+- `Hunting Trapping (12).pdf` · **The Basics of Elk Hunting in Washington** · 32 p · 2.1 MB · 1671 chars/page
+- `Hunting Trapping (13).pdf` · **Front   Cover** · 124 p · 5.2 MB · 984 chars/page
+- `Hunting Trapping (2).pdf` · **The Basics of Waterfowl** · 25 p · 4.4 MB · 1451 chars/page
+- `Hunting Trapping (3).pdf` · **Deadfalls and snares; a book on instruction for trappers about these and other home-made t** · 248 p · 9.9 MB · 701 chars/page
+- `Hunting Trapping (4).pdf` · **RIDEM, Division of Fish & Widlife, Hunter Education, The basics of deer hunting in Rhode I** · 42 p · 6.2 MB · 1816 chars/page
+- `Hunting Trapping (5).pdf` · **Microsoft Word - Dove Hunting for Beginners Lesson Plan_TbJP.doc** · 11 p · 0.5 MB · 2104 chars/page
+- `Hunting Trapping (6).pdf` · **Duck Hunting Tips for Beginners** · 3 p · 0.1 MB · 2609 chars/page
+- `Hunting Trapping (7).pdf` · **Trapper Education Manual** · 145 p · 9.4 MB · 1483 chars/page
+- `Hunting Trapping (8).pdf` · **TRAPPING** · 5 p · 0.2 MB · 2130 chars/page
+- `Hunting Trapping (9).pdf` · **Traps.PDF** · 4 p · 0.5 MB · 1764 chars/page
+- `Knots (1).pdf` · **BASIC KNOTS** · 49 p · 1.1 MB · 826 chars/page
+- `Knots (10).pdf` · **Microsoft Word - pionnering book.doc** · 18 p · 2.0 MB · 967 chars/page
+- `Knots (11).pdf` · **?** · 160 p · 8.3 MB · SCANNED (no text layer: needs OCR)
+- `Knots (2).pdf` · **Knots** · 4 p · 0.6 MB · 1088 chars/page
+- `Knots (3).pdf` · **"An incredible amount of extremely useful** · 152 p · 1.6 MB · 827 chars/page
+- `Knots (4).pdf` · **Unknown** · 31 p · 1.6 MB · 1250 chars/page
+- `Knots (5).pdf` · **The Project Gutenberg eBook of Knots, Splices and Rope Work, by A. Hyatt Verrill** · 75 p · 2.4 MB · 928 chars/page
+- `Knots (6).pdf` · **uta4394.tmp** · 45 p · 1.1 MB · 637 chars/page
+- `Knots (7).pdf` · **?** · 76 p · 3.0 MB · SCANNED (no text layer: needs OCR)
+- `Knots (8).pdf` · **Microsoft Word - 47C17E55-4E6F-2881C8.doc** · 28 p · 0.5 MB · SCANNED (no text layer: needs OCR)
+- `Knots (9).pdf` · **Working with Heifers** · 6 p · 0.1 MB · 1312 chars/page
+- `Nuclear Threats (1).pdf` · **Subject:** · 95 p · 3.7 MB · 1183 chars/page
+- `Nuclear Threats (2).pdf` · **DHS FEMA Program Manual Radiological Emergency Preparedness FEMA P-1029 December 2019** · 316 p · 4.1 MB · 2570 chars/page
+- `Nuclear Threats (3).pdf` · **H-20 / June 1985** · 42 p · 0.9 MB · 940 chars/page
+- `Nuclear Threats (4).pdf` · **THIS CD PRODUCED BY** · 32 p · 1.7 MB · 657 chars/page
+- `Nuclear Threats (5).pdf` · **Edition Notes - Nuclear War Survival Skills** · 510 p · 6.6 MB · 1764 chars/page
+- `Shelters (1).pdf` · **Microsoft Word - Document17** · 9 p · 2.2 MB · 602 chars/page
+- `Shelters (2).pdf` · **Taking Shelter from the Storm Building a Safe Room for your Home or Small Business** · 2 p · 3.7 MB · 2339 chars/page
+- `Traditional Ways (1).pdf` · **BUSH LEATHERWORK** · 270 p · 7.5 MB · 754 chars/page
+- `Traditional Ways (2).pdf` · **Subject:** · 383 p · 14.4 MB · 1195 chars/page
+- `Traditional Ways (3).pdf` · **Subject:** · 506 p · 17.1 MB · 1268 chars/page
+- `Traditional Ways (4).pdf` · **Foxfire Two.pdf** · 405 p · 18.8 MB · 1155 chars/page
+- `Traditional Ways (5).pdf` · **From The Foxfire Book, Volume 5 - © 1979 The Foxfire Fund; Published by Doubleday Books** · 15 p · 0.4 MB · 2310 chars/page
+- `Traditional Ways (6).pdf` · **Brewers' Guardian.December1995** · 7 p · 8.1 MB · 2487 chars/page
+- `Traditional Ways (7).pdf` · **The Ten Bushcraft Books by Robert Graves** · 195 p · 3.4 MB · 1646 chars/page
+- `Water (1).pdf` · **22\wq22.PDF** · 4 p · 0.1 MB · 1462 chars/page
+- `Water (2).pdf` · **http://www.doh.wa.gov/Emergencies/EmergencyPreparednessandRespo** · 2 p · 0.1 MB · 1303 chars/page
+- `Water (3).pdf` · **GIARDIA: DRINKING WATER FACT SHEET** · 5 p · 0.1 MB · 2231 chars/page
+- `Water (4).pdf` · **Please do not destroy or throv away this publication. JTyou have no further use** · 115 p · 4.9 MB · 1875 chars/page
+- `Water (5).pdf` · **Safe Water School** · 120 p · 8.2 MB · 1049 chars/page
+- `Water (6).pdf` · **WATER** · 31 p · 0.1 MB · 1608 chars/page
+- `Water (7).pdf` · **Microsoft Word - Water.doc** · 37 p · 1.9 MB · 2524 chars/page
+
+## zimgit-water_en_2024-08.zim: 7 PDFs
+- `Water (1).pdf` · **22\wq22.PDF** · 4 p · 0.1 MB · 1462 chars/page
+- `Water (2).pdf` · **http://www.doh.wa.gov/Emergencies/EmergencyPreparednessandRespo** · 2 p · 0.1 MB · 1303 chars/page
+- `Water (3).pdf` · **GIARDIA: DRINKING WATER FACT SHEET** · 5 p · 0.1 MB · 2231 chars/page
+- `Water (4).pdf` · **Please do not destroy or throv away this publication. JTyou have no further use** · 115 p · 4.9 MB · 1875 chars/page
+- `Water (5).pdf` · **Safe Water School** · 120 p · 8.2 MB · 1049 chars/page
+- `Water (6).pdf` · **WATER** · 31 p · 0.1 MB · 1608 chars/page
+- `Water (7).pdf` · **Microsoft Word - Water.doc** · 37 p · 1.9 MB · 2524 chars/page
+
+**Total: 184 PDFs, 22036 pages, ~31M chars of text (~8M tokens); 19 look scanned (need OCR).**
