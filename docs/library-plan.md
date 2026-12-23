@@ -42,6 +42,16 @@ and whether it says "not in the library" when that's true.
 6. **Prompt cost stays fixed:** the library tool definitions add ~250 tokens to the instructions. No library
    text is in the instructions.
 
+## Growing the library (the index is rebuilt piece by piece, never all at once)
+- `library.db` has a `sources` table: one row per archive or document (file name, sha256, archive date,
+  source tier, passage count, build time, extractor version).
+- `lib build` looks at ~/ai/library/ and processes only what's NEW or CHANGED (by hash). Removed files have
+  their passages deleted. An updated archive (e.g. a 2027 CDC zim) replaces the old one's passages.
+- Passage ids are stable (source + article + section), so citations in saved chats keep pointing at the
+  same text across rebuilds where the text didn't change.
+- An extractor change (better chunking) bumps the extractor version, so `lib build` knows to redo those sources.
+- Adding a PDF or a folder of notes is the same: drop it in ~/ai/library/, run `lib build`.
+
 ## Wave 1 contents (downloaded, verified)
 zimgit water/food/medicine/knots/post-disaster, military medicine (irp.fas.org), CDC travel health, NHS medicines,
 Wikipedia medicine/physics/chemistry (mini = summaries), Stack Exchange ham/outdoors/cooking.

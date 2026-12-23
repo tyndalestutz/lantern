@@ -377,3 +377,15 @@ FIXES (pushed):
 - A newline separates pre-tool narration from the next round's text.
 - audit counts tool outputs from earlier turns as seen.
 RECOMMENDATION: think ON for eyes questions (A- vs C; ~1.5x slower).
+
+## Streamline check: pre-read instructions + duplicate-rule merge, 2026-12-23 (think ON, one chat each)
+- Pre-read: 4,231 instruction tokens read in the background in 71–75 s. The first question then read only ~104 new tokens. First output appeared after 3 s (was ~75 s).
+- Rule merge: no rule removed. Two duplicate pairs merged (destructive-command warning; script quoting), the bold-formatting contradiction resolved, the "never type results into code" pair merged. Also fixed a stale line ("you only see text the user types").
+- Regression, same quality as before:
+  - battery + X11 via probes (quoted XDG_SESSION_TYPE=x11);
+  - free RAM via a fresh probe;
+  - 20 A / 12 V / 30 ft → AWG 4, computed (2.48% drop), correct;
+  - bedroom paint found via hunt + cat, decoy noted.
+- Bug found (pre-existing, thinking mode): after tool runs, thinking ended with no answer, and the old fallback showed the raw thinking as the reply (it echoed a rule from the instructions).
+  - Fix: after tool use, ask again once with thinking off. The old fallback is kept only for tool-free answers.
+- Audit noise: flagged the copper resistivity constant (1.724e-8) typed in the code, and a "3.5–4%" rough estimate.

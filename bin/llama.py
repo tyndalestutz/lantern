@@ -95,6 +95,8 @@ if EYES:
     SNAPSHOT = look.scrub(look.run_probe("snapshot"))[0]
     SYSTEM = SYSTEM.replace("- No internet, no file access, no tools.",
                             "- No internet. Read-only eyes on this machine via tools (see EYES below); you can't change anything.")
+    SYSTEM = SYSTEM.replace("You only see text the user types or pipes in.",
+                            "You see what the user types or pipes in, plus your tools' output.")
     SYSTEM += look.EYES_PROMPT.replace("{shell}", "`shell` for files/logs/configs (read-only sandbox)." if SHELL
                                        else "(the read-only `shell` isn't installed, so file reads aren't available).")
     SYSTEM += (f"\nMACHINE SNAPSHOT (observed at {SNAP_TIME} by running commands at startup. It may be stale: "
@@ -107,7 +109,7 @@ AVATAR = ["  ▟▙    ",
           "  ██▄▄▄▖",
           "  ▐▌ ▐▌ "]
 
-state = {"think": False, "ctx": 0, "tps": None, "turns": 0, "start": time.time(), "speeds": []}
+state = {"think": False, "ctx": 0, "tps": None, "turns": 0, "start": time.time(), "speeds": [], "warm": None}
 
 # ---------- rails (small model only; the model can't skip these) ----------
 DESTRUCTIVE = ("rm -r", "rm -f", "-delete", " dd ", "mkfs", "shred", "chmod -R", "chown -R",
@@ -175,9 +177,8 @@ TOOL: python (offline sandbox, no network, no files)
   show results for code you did not run in this answer. If you didn't run it, say "not run".
 - Run the tools FIRST, then write the answer once. Don't write a full answer and then run code and rewrite it.
 - Results (wire gauge, fuse size, part values) must be COMPUTED in the code (e.g. pick from a table with a
-  comparison), never typed into a print string.
+  comparison), never typed into a print string or a dict and printed back (res = {'x': 57.3}).
 - If you show a final program, run THAT exact program (not a different draft) and show its real output.
-- Never type results into code and print them back (res = {'x': 57.3}): compute them.
 - If you change an assumption after a run (e.g. an efficiency), run the calculation again. Your answer's
   numbers must match the tool's numbers exactly.
 """
@@ -209,20 +210,28 @@ def stream(messages, hold=None):
     ('timings', dict). Tool rounds are run here; the tool calls and their results are appended to
     `messages` so later turns can see them. The caller appends the final assistant text."""
     looks, hidden_tried = 0, set()
+    used_tools, plain = False, False
     for _round in range(12):
         calls = {}
         finish = None
         thought, said = [], False
-        for ev in _stream_once(messages, hold, calls):
+        retry_plain = False
+        for ev in _stream_once(messages, hold, calls, think=False if plain else None):
             if ev[0] == "finish":
                 finish = ev[1]
                 if finish == "tool_calls" or calls:
                     continue
                 if finish == "stop" and not said and "".join(thought).strip():
-                    # the model wrote its whole answer inside the thinking channel (never closed it):
-                    # show it as the answer instead of an empty reply
-                    yield "note", "(the answer came out in the thinking channel; shown below as the reply)"
-                    yield "text", "".join(thought).strip()
+                    if (looks or used_tools) and not plain:
+                        # after tool runs, its "thinking" is often notes or echoed rules, not an answer:
+                        # ask once more with thinking off instead of showing that
+                        retry_plain = True
+                        yield "note", "(thinking ended without an answer; asking again with thinking off)"
+                    else:
+                        # the model wrote its whole answer inside the thinking channel (never closed it):
+                        # show it as the answer instead of an empty reply
+                        yield "note", "(the answer came out in the thinking channel; shown below as the reply)"
+                        yield "text", "".join(thought).strip()
                 if finish == "length":
                     yield "note", (f"(stopped: hit the {MAX_REPLY}-token limit for one reply. The model was probably "
                                    "looping or over-writing; the answer above may be cut off.)")
@@ -231,8 +240,12 @@ def stream(messages, hold=None):
             elif ev[0] == "text" and ev[1].strip():
                 said = True
             yield ev
+        if retry_plain and not (hold is not None and hold.get("cancel")):
+            plain = True
+            continue
         if not calls or (hold is not None and hold.get("cancel")):
             return
+        used_tools = True
         if said:
             yield "text", "\n\n"          # keep pre-tool narration from running into the next round's text
         tc = [{"id": c["id"] or f"call{i}", "type": "function",
@@ -292,7 +305,7 @@ def stream(messages, hold=None):
             messages.append({"role": "tool", "tool_call_id": t["id"], "content": f"(unknown tool {name})"})
     yield "finish", "tool_limit"
 
-def _stream_once(messages, hold, calls):
+def _stream_once(messages, hold, calls, think=None):
     # SPEED RULE: anything already sent must be sent byte-for-byte the same next time, or the
     # server's prompt cache breaks and it re-reads the whole chat (~47 tok/s here: minutes).
     # So the time stamp + style nudge are frozen onto each user message when it is first sent,
@@ -316,7 +329,7 @@ def _stream_once(messages, hold, calls):
     # hard cap per model call: without it a looping model writes until the context is full
     # (~28k tokens at ~9 tok/s = 50 min). 3000 tokens ≈ 5.5 min, far above any good answer.
     body = {"messages": send, "stream": True, "return_progress": True, "max_tokens": MAX_REPLY,
-            "chat_template_kwargs": {"enable_thinking": state["think"]}}
+            "chat_template_kwargs": {"enable_thinking": state["think"] if think is None else think}}
     if ACTIVE_TOOLS:
         body["tools"] = ACTIVE_TOOLS
     req = urllib.request.Request(URL + "/v1/chat/completions", method="POST",
@@ -791,6 +804,42 @@ def audit(text, runs, question="", history=""):
 
 EYE_SHELL, EYE_PROBE = "👁 $ ", "👁 probe "
 
+def prewarm():
+    """Read the instructions into the server's memory in the background, so the first question is fast.
+
+    The model reads ~50 tokens/s here, so ~4,200 tokens of instructions cost ~75 s once per chat.
+    This sends EXACTLY the instructions part of the first request (same template, same tools) with
+    n_predict 0: the server keeps that state, and the real question only reads its own tokens.
+    It never changes what the model is told. If anything fails, nothing breaks: the first question
+    just reads the instructions itself, as before.
+    """
+    if SMALL:
+        return
+    state["warm"] = "pre-reading"
+    try:
+        def post(path, body):
+            req = urllib.request.Request(URL + path, method="POST", headers=HDRS, data=json.dumps(body).encode())
+            with urllib.request.urlopen(req, timeout=600) as r:
+                return json.loads(r.read())
+        mark = "\u2063WARM\u2063"
+        body = {"messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": mark}],
+                "chat_template_kwargs": {"enable_thinking": state["think"]}}
+        if ACTIVE_TOOLS:
+            body["tools"] = ACTIVE_TOOLS
+        p = post("/apply-template", body)["prompt"]
+        cut = p.rfind("<|im_start|>user", 0, p.index(mark))
+        if cut <= 0:
+            raise ValueError("template layout not recognised")
+        t0 = time.time()
+        post("/completion", {"prompt": p[:cut], "n_predict": 0, "cache_prompt": True})
+        state["warm"] = f"ready ({time.time() - t0:.0f} s)"
+    except Exception as e:
+        state["warm"] = f"skipped ({type(e).__name__})"
+
+def prewarm_bg():
+    import threading
+    threading.Thread(target=prewarm, daemon=True).start()
+
 def eyes_banner():
     """One line telling the user what the model was told about the machine at startup."""
     if not EYES:
@@ -981,7 +1030,7 @@ def chat_loop(messages):
             state["think"] = not state["think"]
             con.print(Text(f"thinking {'on: slower, more careful' if state['think'] else 'off'}", style="dim")); continue
         if q == "/reset":
-            del messages[1:]; state.update(ctx=0, turns=0)
+            del messages[1:]; state.update(ctx=0, turns=0); prewarm_bg()
             con.print(Text("conversation cleared", style="dim")); continue
         if q == "/stats":
             con.print(Text(f"model {MODEL} · context {state['ctx']}/{CTX} · turns {state['turns']} · "
@@ -1066,6 +1115,7 @@ def main():
         return
     if not sys.stdout.isatty():
         sys.exit("llama: interactive chat needs a terminal.")
+    prewarm_bg()                         # interactive only: one-shot questions don't wait for it
     if os.environ.get("LLAMA_INLINE"):
         chat_loop(messages)
     else:

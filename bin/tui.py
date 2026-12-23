@@ -137,6 +137,9 @@ def run(L, messages):
 
     if L.eyes_banner():
         note(L.eyes_banner())
+    if not L.SMALL:
+        note("pre-reading instructions in the background (~75 s, once per chat); ask away, a question sent "
+             "sooner just waits for it")
 
     # --- the reply worker (runs in a thread so the UI stays live) ---
     def reply_worker(app):
@@ -253,9 +256,10 @@ def run(L, messages):
             L.state["think"] = not L.state["think"]
             note(f"thinking {'on: slower, more careful' if L.state['think'] else 'off'}")
         elif c == "/reset":
-            del messages[1:]; L.state.update(ctx=0, turns=0); note("conversation cleared")
+            del messages[1:]; L.state.update(ctx=0, turns=0); L.prewarm_bg(); note("conversation cleared")
         elif c == "/stats":
             note(f"model {L.MODEL} · context {L.state['ctx']}/{L.CTX} · turns {L.state['turns']} · "
+                 f"instructions {L.state.get('warm') or '-'} · "
                  f"thinking {'on' if L.state['think'] else 'off'} · server RAM {L.server_mem()}")
         elif c in ("/copy all", "/copy chat"):
             txt = "\n\n".join(f"{'❯ ' if m['role'] == 'user' else ''}{m.get('content') or ''}".strip()
