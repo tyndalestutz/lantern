@@ -62,3 +62,4 @@ llama.cpp/
 !/lib/
 !/lib/*.sh
 !/lib/*.txt
+!/lib/*.py
