@@ -17,6 +17,7 @@ if "--in" in args:
 words = []
 for a in args:                          # "bedroom paint" OR color  ->  bedroom, paint, color
     for w in a.lower().split():
+        w = w.strip("\"'(),;:!?")
         if len(w) >= 3 and w not in ("and", "not", "the") and w not in words:
             words.append(w)
 if not words:
