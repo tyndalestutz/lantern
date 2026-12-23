@@ -59,3 +59,6 @@ llama.cpp/
 *.log
 *api-key*
 *.env
+!/lib/
+!/lib/*.sh
+!/lib/*.txt

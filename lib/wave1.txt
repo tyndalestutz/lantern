@@ -1,0 +1,14 @@
+https://download.kiwix.org/zim/other/zimgit-water_en_2024-08.zim
+https://download.kiwix.org/zim/other/zimgit-food-preparation_en_2025-04.zim
+https://download.kiwix.org/zim/other/zimgit-medicine_en_2024-08.zim
+https://download.kiwix.org/zim/other/zimgit-knots_en_2024-08.zim
+https://download.kiwix.org/zim/zimit/irp.fas.org_en_military-medicine_2026-10.zim
+https://download.kiwix.org/zim/zimit/wwwnc.cdc.gov_en_all_2024-11.zim
+https://download.kiwix.org/zim/zimit/nhs.uk_en_medicines_2026-09b.zim
+https://download.kiwix.org/zim/wikipedia/wikipedia_en_medicine_mini_2026-10.zim
+https://download.kiwix.org/zim/wikipedia/wikipedia_en_physics_mini_2026-10.zim
+https://download.kiwix.org/zim/wikipedia/wikipedia_en_chemistry_mini_2026-10.zim
+https://download.kiwix.org/zim/stack_exchange/ham.stackexchange.com_en_all_2026-10.zim
+https://download.kiwix.org/zim/stack_exchange/outdoors.stackexchange.com_en_all_2026-10.zim
+https://download.kiwix.org/zim/stack_exchange/cooking.stackexchange.com_en_all_2026-10.zim
+https://download.kiwix.org/zim/other/zimgit-post-disaster_en_2024-05.zim
