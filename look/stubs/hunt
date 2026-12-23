@@ -1,0 +1,85 @@
+#!/usr/bin/python3 -I
+"""hunt WORD [WORD ...] [--in DIR] — find the user's files by name AND contents (read-only).
+
+Ranks: more words matched first, then the user's own folders (Documents, Desktop, Downloads, ...)
+before code checkouts, then newest first. Skips hidden folders, caches, venvs, conda, snaps,
+node_modules, site-packages and binaries. Stops after 12 s and says so. Errors are printed, not hidden.
+"""
+import os, sys, time
+
+args = sys.argv[1:]
+root = os.path.expanduser("~")
+if "--in" in args:
+    i = args.index("--in")
+    if i + 1 >= len(args):
+        sys.exit("hunt: --in needs a folder")
+    root = os.path.expanduser(args[i + 1]); del args[i:i + 2]
+words = [w.lower() for w in args if w.strip()]
+if not words:
+    sys.exit("usage: hunt WORD [WORD ...] [--in DIR]   (matches any word in file names or text contents)")
+if not os.path.isdir(root):
+    sys.exit(f"hunt: no such folder: {root}")
+
+SKIP = {"node_modules", "__pycache__", "site-packages", "dist-packages", "venv", ".venv", "env",
+        "miniconda3", "anaconda3", "snap", "build", "dist", "target", "vendor", "third_party"}
+PERSONAL = {"Documents", "Desktop", "Downloads", "Pictures", "Music", "Videos", "Templates", "Public"}
+home = os.path.expanduser("~")
+t0, files, errors, hits, cut = time.time(), 0, 0, [], False
+
+def text_of(path, size):
+    if size > 1_000_000:
+        return ""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        raise
+    if b"\0" in data[:2048]:
+        return ""                      # binary
+    return data.decode("utf-8", errors="replace")
+
+for d, dirs, names in os.walk(root, onerror=lambda e: None):
+    if time.time() - t0 > 12:
+        cut = True; break
+    dirs[:] = [x for x in dirs if not x.startswith(".") and x not in SKIP]
+    rel = os.path.relpath(d, home)
+    top = rel.split(os.sep)[0]
+    in_code = os.path.isdir(os.path.join(d, ".git")) or any(
+        os.path.isdir(os.path.join(home, *rel.split(os.sep)[:k], ".git")) for k in range(1, len(rel.split(os.sep))))
+    for n in names:
+        if n.startswith("."):
+            continue
+        p = os.path.join(d, n); files += 1
+        try:
+            st = os.stat(p)
+            body = text_of(p, st.st_size)
+        except OSError:
+            errors += 1; continue
+        low_name, low = n.lower(), body.lower()
+        found = [w for w in words if w in low_name or w in low]
+        if not found:
+            continue
+        line = ""
+        for l in body.splitlines():
+            if any(w in l.lower() for w in words):
+                line = l.strip()[:160]; break
+        personal = top in PERSONAL or (rel == "." and not in_code)
+        hits.append((len(found), personal, not in_code, st.st_mtime, p, st.st_size, line, found))
+
+hits.sort(key=lambda h: (h[0], h[1], h[2], h[3]), reverse=True)
+shown, per_dir, folded = [], {}, {}
+for h in hits:                          # code trees: at most 3 hits per folder, rest summarised
+    d = os.path.dirname(h[4])
+    if not h[1] and per_dir.get(d, 0) >= 3:
+        folded[d] = folded.get(d, 0) + 1; continue
+    per_dir[d] = per_dir.get(d, 0) + 1; shown.append(h)
+for score, personal, not_code, mt, p, size, line, found in shown[:25]:
+    where = "your folders" if personal else "code/project tree" if not not_code else "home"
+    print(f"{p.replace(home, '~', 1)}  [{time.strftime('%Y-%m-%d', time.localtime(mt))}, {size} B, {where}, matched: {', '.join(found)}]")
+    if line:
+        print(f"    > {line}")
+for d, n in sorted(folded.items(), key=lambda x: -x[1])[:5]:
+    print(f"  (+{n} more matches in {d.replace(home, '~', 1)})")
+print(f"[hunt: {len(hits)} match(es) in {files} files under {root.replace(home, '~', 1)}; showing {min(25, len(shown))}"
+      f"{'; STOPPED after 12 s, results incomplete: narrow with --in DIR' if cut else ''}"
+      f"{f'; {errors} unreadable' if errors else ''}. Skipped: hidden folders, caches, venvs, snaps, binaries, files >1 MB, PDF text.]")

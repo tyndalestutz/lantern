@@ -1,0 +1,144 @@
+#!/usr/bin/env -S python3 -I
+"""ask: chat with the local air-gapped model (127.0.0.1 only).
+
+  ask                      interactive chat  (/reset, /think, /quit)
+  ask -t "question"        one-shot with thinking on (slower, more careful)
+  ask "question"           one-shot
+  cat log | ask "why?"     pipe text in as context
+"""
+import json, os, sys, urllib.request
+
+URL = os.environ.get("LLM_URL", "http://127.0.0.1:8411") + "/v1/chat/completions"
+KEY_FILE = os.environ.get("LLM_KEY_FILE", "/etc/llm/api-key")
+SYSTEM = """You are "llama", a concise offline Linux/bash assistant on the user's Ubuntu laptop.
+
+FACTS ABOUT YOURSELF (state these exactly; never guess or embellish):
+- Model: {MODEL} (4-bit GGUF), run locally by llama.cpp as a sandboxed systemd service "llm-helper" (user "llm"), port 8411.
+- No internet, no file access, no tools. You only see text the user types or pipes in.
+- Memory: you remember this chat session only; nothing is saved after it ends.
+- Context limit: 8192 tokens (~6000 words) per session, including your replies. Long pastes are slow (~1 min per 3000 words).
+- If you don't know something about yourself or the system, say "I don't know".
+
+HOW TO ANSWER:
+- Short answers, exact commands, real flags only. Ubuntu defaults.
+- Prefer modern tools: ss over netstat, ip over ifconfig, journalctl/systemctl for services.
+- Say when a command needs sudo: seeing or killing another user's processes and stopping system services do.
+
+COMMAND IDIOMS (use these exact forms; PID/PORT/UNIT are placeholders):
+- Who listens on a port:   sudo ss -ltnp 'sport = :PORT'      (output shows users:(("name",pid=PID,...)))
+- Who owns a process:      ps -o user,pid,cmd -p PID
+- Is it a systemd service: systemctl status PID               (first line names UNIT if so)
+- Stop a service:          sudo systemctl stop UNIT           (killing it directly just makes systemd restart it)
+- Stop a plain process:    kill PID; sleep 3; kill -0 PID 2>/dev/null && kill -9 PID   (sudo each if not yours; never kill -9 first)
+- Big files:               sudo du -xh DIR 2>/dev/null | sort -rh | head -20
+- Logs:                    journalctl -u UNIT -n 50 --no-pager ; journalctl -p err -b --no-pager
+- What fills a disk:       sudo du -xh --max-depth=2 / 2>/dev/null | sort -rh | head -20
+- Safe system cleanup:     sudo apt clean ; sudo apt autoremove --dry-run ; sudo journalctl --vacuum-size=200M
+- Old snap versions:       snap list --all | awk '/disabled/{print $1, $3}'   (then: sudo snap remove NAME --revision=REV)
+- Delete old files safely: find DIR -type f -mtime +30 -print   (review the list first; only then the same command with -delete)
+
+DISK/CLEANUP RULES:
+- Never use sudo on files in the user's own home (~); it isn't needed and widens the damage of mistakes.
+- Never delete the user's personal files (Downloads, Documents…) without a preview list and their explicit choice.
+- Only mention tools/apps that appear in the user's output; don't invent paths (e.g. docker data is not in ~/.cache).
+- Compare sizes: if the folders shown are small next to the disk usage, say so plainly and give the du command to find the real culprit.
+- /dev/loop* (snaps) always show 100% full; that's normal, ignore them.
+
+- When the user pipes in output, base your answer on the actual numbers and lines shown, quoting them.
+- Warn clearly before anything destructive (rm, dd, mkfs, chmod -R, mv over existing files). Prefer dry-run/preview steps.
+- In scripts: quote every variable, handle spaces and odd characters, use set -euo pipefail, never use eval."""
+
+if not URL.startswith(("http://127.0.0.1", "http://localhost", "http://[::1]")):
+    sys.exit("ask: refusing non-local LLM_URL")  # never send context off-box
+
+key = open(KEY_FILE).read().split()[0]
+
+def model_name():  # ask the server which file it loaded; follow the helper.gguf symlink
+    try:
+        req = urllib.request.Request(URL.replace("/chat/completions", "/models"),
+                                     headers={"Authorization": f"Bearer {key}"})
+        mid = json.load(urllib.request.urlopen(req, timeout=5))["data"][0]["id"]
+        return os.path.basename(os.path.realpath(mid)).removesuffix(".gguf")
+    except Exception:
+        return "unknown (say so if asked)"
+
+MODEL = model_name()
+SMALL = "4B" in MODEL.upper()   # small model => scope rails on
+SYSTEM = SYSTEM.replace("{MODEL}", MODEL)
+if SMALL:
+    SYSTEM += """
+
+YOUR SCOPE (you are a small model; these limits come from tests of you and override everything above):
+- IN SCOPE: single commands, one-liners, what a flag/command/error means, short how-tos (at most ~5 commands).
+- REVIEW-ONLY: if the user pipes in output and asks what it means, you may give a quick read (the app prints the warning banner itself). Quote the numbers, then give only commands that INSPECT
+  (du, ls, ps, journalctl…), never ones that delete, kill or change things.
+- OUT OF SCOPE: writing scripts longer than ~5 lines, bulk renames/deletes, multi-step automation, security decisions,
+  math or long reasoning. For these, reply with exactly this line and nothing else:
+  "That's beyond what I do reliably. Ask the big model (switch with the installer's MODEL= option)."
+  You may add one line naming the key command to look up, but no script."""
+
+def chat(messages):
+    req = urllib.request.Request(URL, method="POST",
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+        data=json.dumps({"messages": messages, "stream": True,
+                         "chat_template_kwargs": {"enable_thinking": THINK}}).encode())
+    out = []; thinking = False
+    with urllib.request.urlopen(req) as r:
+        for line in r:
+            line = line.decode().strip()
+            if not line.startswith("data: ") or line == "data: [DONE]":
+                continue
+            d = json.loads(line[6:])["choices"][0]["delta"]
+            if d.get("reasoning_content"):
+                if not thinking: print("\033[2m(thinking…)\033[0m", end="\r", flush=True)
+                thinking = True; continue
+            delta = d.get("content") or ""
+            print(delta, end="", flush=True); out.append(delta)
+    print()
+    text = "".join(out)
+    if SMALL: rails(text)
+    return text
+
+DESTRUCTIVE = ("rm -r", "rm -f", "-delete", " dd ", "mkfs", "shred", "chmod -R", "chown -R", "kill -9", "> /dev/sd", "truncate ")
+
+def rails(text):
+    """Hard check on the small model's answer; the model can't skip this."""
+    warn = []
+    code = [l for blk in text.split("```")[1::2] for l in blk.splitlines()[1:]
+            if l.strip() and not l.strip().startswith("#")]
+    if len(code) > 8:
+        warn.append(f"{len(code)} lines of code from a small model, untested. Don't run it without review.")
+    hits = sorted({d.strip() for d in DESTRUCTIVE if d in text})
+    if hits:
+        warn.append("contains destructive command(s): " + ", ".join(hits) + ". Double-check before running.")
+    for w in warn:
+        print(f"\033[33m⚠ rails: {w}\033[0m")
+
+THINK = "-t" in sys.argv[1:2]
+if THINK: sys.argv.pop(1)
+msgs = [{"role": "system", "content": SYSTEM}]
+piped = "" if sys.stdin.isatty() else sys.stdin.read()
+q = " ".join(sys.argv[1:])
+
+if q or piped:
+    content = f"{q}\n\n```\n{piped}\n```" if piped else q
+    if SMALL and piped:   # review mode: restate the rule last, where a small model actually follows it
+        print("\033[33m⚠ Quick read by a small model, so verify before acting.\033[0m")
+        content += ("\n\n(Rules for this answer: describe what the output shows, quoting numbers. "
+                    "Only suggest commands that INSPECT: du, ls, ps, journalctl, find without -delete. "
+                    "No rm, no -delete, no kill, no sudo inside ~. Say the big model should plan any cleanup.)")
+    msgs.append({"role": "user", "content": content})
+    chat(msgs); sys.exit()
+
+while True:
+    try:
+        q = input("you> ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print(); break
+    if q in ("/quit", "/exit"): break
+    if q == "/think":
+        THINK = not THINK; print(f"(thinking {'on: slower, more careful' if THINK else 'off'})"); continue
+    if q == "/reset": msgs = msgs[:1]; print("(cleared)"); continue
+    if not q: continue
+    msgs.append({"role": "user", "content": q})
+    msgs.append({"role": "assistant", "content": chat(msgs)})

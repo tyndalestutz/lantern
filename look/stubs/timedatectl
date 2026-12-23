@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "[sandbox] \`timedatectl\` cannot see the live system from inside the read-only sandbox (no network/D-Bus/display here), so its answer would be WRONG. Use probe: time"
+exit 3

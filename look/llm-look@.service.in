@@ -1,0 +1,50 @@
+[Unit]
+Description=llm-look: one read-only sandboxed command (no writes, no network, no D-Bus, no display)
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/llm/look/llm-look-runner.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# runs as the owner so it can READ their files...
+User=@USER@
+Group=@USER@
+# ...but nothing can be written: whole filesystem read-only, throwaway private /tmp
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+# no network at all (own empty namespace; also isolates abstract sockets such as X11's)
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+# no talking to running services: D-Bus, systemd, docker, snapd, audio, agents all live under /run
+TemporaryFileSystem=/run:ro
+BindReadOnlyPaths=-/run/udev -/run/log -/run/utmp -/run/mount
+# secrets: invisible (metadata comes from the secrets_meta probe instead)
+InaccessiblePaths=@SECRETS@
+# no raw devices, no privilege gain, no kernel knobs
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+# can't signal or trace the owner's other programs (kill/ptrace/process_vm_* fail with EPERM)
+SystemCallFilter=@system-service
+SystemCallFilter=~@debug kill tkill tgkill pidfd_send_signal rt_sigqueueinfo rt_tgsigqueueinfo
+SystemCallErrorNumber=EPERM
+UMask=077
+# resources
+MemoryMax=1G
+TasksMax=64
+CPUQuota=200%
+RuntimeMaxSec=25

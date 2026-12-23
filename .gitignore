@@ -1,0 +1,61 @@
+# WHITELIST: ignore everything, then allow only the files listed below.
+# Anything new stays local until it's added here on purpose.
+*
+!*/
+
+# docs + notes
+!/.gitignore
+!/README.md
+!/LEDGER.md
+!/NOTES.md
+!/tests/*.md
+!/docs/*.md
+
+# airgap service + installer (no keys: the installer generates /etc/llm/api-key on the machine)
+!/airgap/airgap.nft
+!/airgap/install.sh
+!/airgap/*.service
+
+# eyes (read-only sandboxed shell)
+!/look/install.sh
+!/look/llm-look-runner.py
+!/look/llm-look.socket
+!/look/llm-look@.service.in
+!/look/stubs/*
+!/look/test_scrub.py
+!/bin/look.py
+
+# hands (sandboxed calculator)
+!/hands/install.sh
+!/hands/llm-calc.py
+!/hands/llm-calc.socket
+!/hands/llm-calc@.service
+
+# chat client + prompts
+!/bin/ask
+!/bin/llama
+!/bin/llama.py
+!/bin/tui.py
+!/bin/clip.py
+!/bin/prompts/*.md
+
+# pocket book (code + custom entries; book.db is generated, tldr pages are downloaded)
+!/pocketbook/build_index.py
+!/pocketbook/pb
+!/pocketbook/regress.py
+!/pocketbook/NOTES.md
+!/pocketbook/custom/*.md
+
+# never, even if whitelisted by mistake above
+scratch/
+models/
+library/
+llama.cpp/
+.venv/
+.buildenv/
+**/__pycache__/
+*.gguf
+*.db
+*.log
+*api-key*
+*.env

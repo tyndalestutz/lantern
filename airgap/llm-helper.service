@@ -1,0 +1,42 @@
+[Unit]
+Description=Local LLM helper (air-gapped llama-server on 127.0.0.1:8411)
+# Won't start without the firewall; stops if the firewall unit stops.
+Requires=llm-airgap.service
+BindsTo=llm-airgap.service
+After=llm-airgap.service
+
+[Service]
+User=llm
+Group=llm
+ExecStart=/opt/llm/bin/llama-server \
+    -m /srv/llm/models/helper.gguf \
+    --host 127.0.0.1 --port 8411 \
+    --api-key-file /etc/llm/api-key \
+    -t 8 -c 32768 --parallel 1 --cache-ram 2048 \
+    --reasoning-budget 1024 \
+    --offline --no-webui --no-webui-mcp-proxy \
+    --reasoning off
+Restart=on-failure
+
+# Layer 2 network lock (independent of the nftables rule)
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6
+
+# Can't see your files or change the system
+ProtectHome=yes
+ProtectSystem=strict
+ReadOnlyPaths=/srv/llm /etc/llm
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictNamespaces=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

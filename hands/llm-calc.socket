@@ -1,0 +1,10 @@
+[Unit]
+Description=Sandboxed Python calculator for the local LLM (hands v1)
+
+[Socket]
+ListenStream=127.0.0.1:8412
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

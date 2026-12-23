@@ -1,0 +1,15 @@
+[Unit]
+Description=Read-only sandboxed shell for the local LLM (eyes v1)
+
+[Socket]
+# a unix socket only the owner can open (NOT a TCP port: other local accounts, incl. the model's
+# own service user, must not be able to read the owner's files through it)
+ListenStream=/run/llm-look.sock
+SocketUser=@USER@
+SocketGroup=@USER@
+SocketMode=0600
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,41 @@
+[Unit]
+Description=llm-calc: one sandboxed Python run (no network, no files)
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/llm/bin/llm-calc.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+DynamicUser=yes
+# no network at all: private namespace, no IPs, no socket families
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=none
+# no files: private /tmp, read-only system, nothing personal visible
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=-/srv/llm -/etc/llm -/media -/mnt -/run/user -/var/lib/snapd
+# general hardening
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=077
+# resources
+MemoryMax=1G
+TasksMax=16
+CPUQuota=200%
+RuntimeMaxSec=20

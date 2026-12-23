@@ -1,0 +1,135 @@
+#!/usr/bin/env -S python3 -I
+"""pb: pocket book. Linux command lookup that answers ONLY from the book.
+
+  pb "how do I list open ports"        answer (command + where it came from)
+  pb -v "..."                          also show the candidates the search found
+  pb -x "..."                          let the model add search keywords first (slower, better recall)
+
+Pipeline (a mini version of the librarian):
+  1. search   SQLite full-text search over ~31k tldr examples + custom entries (no AI)
+  2. choose   the model picks ONE numbered example (or 0 = none) and fills in placeholders,
+              forced into a fixed JSON shape at temperature 0 (same question -> same answer)
+  3. verify   code checks the pick exists, the command matches, and no flags were invented
+"""
+import json, os, re, sqlite3, sys, time, urllib.request
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+DB = sqlite3.connect(os.path.join(HERE, "book.db"))
+URL = "http://127.0.0.1:8411/v1/chat/completions"
+KEY = open("/etc/llm/api-key").read().split()[0]
+K = 8
+STOP = set("""a an the i me my we you your how do does did can could would should to of in on for with from by at
+is are was were be been it its this that these those what which who whom when where why and or not no
+some any all each show get make use using want need way into about out up down please tell give find""".split())
+
+DIM, YEL, GRN, RED, OFF = "\033[2m", "\033[33m", "\033[32m", "\033[31m", "\033[0m"
+
+def llm(messages, schema, max_tokens=200):
+    body = {"messages": messages, "temperature": 0, "seed": 0, "max_tokens": max_tokens,
+            "chat_template_kwargs": {"enable_thinking": False},
+            "response_format": {"type": "json_schema", "json_schema": {"schema": schema}}}
+    req = urllib.request.Request(URL, data=json.dumps(body).encode(), method="POST",
+          headers={"Content-Type": "application/json", "Authorization": f"Bearer {KEY}"})
+    r = json.load(urllib.request.urlopen(req, timeout=300))
+    return json.loads(r["choices"][0]["message"]["content"])
+
+def terms(text):
+    return [w for w in re.findall(r"[a-z0-9][a-z0-9_.+-]*", text.lower()) if w not in STOP and len(w) > 1]
+
+def search(words, k=K, only_cmd=None):
+    if not words:
+        return []
+    q = " OR ".join('"' + w.replace('"', "") + '"' for w in dict.fromkeys(words))
+    if only_cmd:   # best-matching examples within one command's page; fall back to its first examples
+        rows = DB.execute("""SELECT e.id, e.source, e.cmd, e.descr, e.example FROM fts JOIN entries e ON e.id = fts.rowid
+                             WHERE fts MATCH ? AND lower(e.cmd) = ? ORDER BY bm25(fts, 6.0, 3.0, 1.0) LIMIT ?""",
+                          (q, only_cmd.lower(), k)).fetchall()
+        return rows or DB.execute("SELECT id, source, cmd, descr, example FROM entries WHERE lower(cmd) = ? LIMIT ?",
+                                  (only_cmd.lower(), k)).fetchall()
+    return DB.execute("""SELECT e.id, e.source, e.cmd, e.descr, e.example FROM fts JOIN entries e ON e.id = fts.rowid
+                         WHERE fts MATCH ? ORDER BY bm25(fts, 6.0, 3.0, 1.0) LIMIT ?""", (q, k)).fetchall()
+
+def expand(question):
+    """Optional step: the model suggests command names / keywords to search for."""
+    out = llm([{"role": "system", "content": "You suggest search terms for a Linux command reference. "
+                "Return likely command names and 3-6 plain keywords. No explanations."},
+               {"role": "user", "content": question}],
+              {"type": "object", "properties": {
+                   "commands": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+                   "keywords": {"type": "array", "items": {"type": "string"}, "maxItems": 6}},
+               "required": ["commands", "keywords"]}, max_tokens=120)
+    return [c.lower() for c in out["commands"]], [w for k in out["keywords"] for w in terms(k)]
+
+def choose(question, cands):
+    listing = "\n".join(f"{i}. [{c[2]}] {c[3]}\n   {c[4]}" for i, c in enumerate(cands, 1))
+    schema = {"type": "object", "properties": {
+                  "choice": {"type": "integer", "enum": list(range(len(cands) + 1))},
+                  "command": {"type": "string"}},
+              "required": ["choice", "command"]}
+    return llm([{"role": "system", "content":
+                 "You are a lookup clerk for a Linux command book. You never write commands from memory.\n"
+                 "Pick the ONE numbered example that best answers the question, or 0 if none of them does.\n"
+                 "Copy that example's command exactly. Replace a {{placeholder}} only with a value the user gave "
+                 "(e.g. a port, file or name); otherwise keep the {{placeholder}}. For {{[-x|--long]}} pick one form. "
+                 "Never add flags, pipes or extra commands. If choice is 0, command is empty."},
+                {"role": "user", "content": f"Question: {question}\n\nBook examples:\n{listing}"}], schema)
+
+def verify(cmd_text, entry):
+    """Deterministic checks: right command, and every flag used appears on that book page."""
+    _, source, cmd, _, _ = entry
+    problems = []
+    if not cmd_text.strip().startswith(cmd.split()[0]):
+        problems.append(f"doesn't start with '{cmd}'")
+    page = " ".join(r[0] for r in DB.execute("SELECT example FROM entries WHERE source = ?", (source,)))
+    for flag in re.findall(r"(?<![\w{])(--?[A-Za-z][\w-]*)", cmd_text):
+        if flag not in page:
+            problems.append(f"flag {flag} isn't on the '{cmd}' page")
+    return problems
+
+def main():
+    args = sys.argv[1:]
+    verbose = "-v" in args; use_x = "-x" in args
+    question = " ".join(a for a in args if a not in ("-v", "-x")).strip()
+    if not question:
+        sys.exit(__doc__)
+    t0 = time.time()
+    words = terms(question)
+    if use_x:
+        # union of three searches so no single one crowds the others out:
+        # best examples ON the suggested command pages, plain search, and keyword-expanded search
+        cmds, kws = expand(question)
+        allw = words + kws
+        cands = []
+        for name in cmds:
+            cands += search(allw, 3, only_cmd=name)
+        cands += search(words, 4) + search(allw, 4)
+        cands = list({c[0]: c for c in cands}.values())[:10]
+    else:
+        cands = search(words)
+    if verbose:
+        for i, c in enumerate(cands, 1):
+            print(f"{DIM}{i}. [{c[2]}] {c[3]}\n   {c[4]}{OFF}")
+    if not cands:
+        print("Not in my book (no matching entries)."); return
+    pick = choose(question, cands)
+    secs = time.time() - t0
+    if pick["choice"] == 0:
+        print(f"Not in my book. Closest entries were:")
+        for c in cands[:3]:
+            print(f"  {DIM}[{c[2]}] {c[3]}{OFF}")
+        print(f"{DIM}({secs:.0f}s){OFF}"); return
+    entry = cands[pick["choice"] - 1]
+    _, source, cmd, descr, example = entry
+    problems = verify(pick["command"], entry)
+    print(f"📖 {descr}  {DIM}({source}){OFF}")
+    if problems:
+        print(f"   $ {example}")
+        print(f"{YEL}⚠ the model's version failed checks ({'; '.join(problems)}); showing the book's original.{OFF}")
+    else:
+        print(f"   $ {pick['command']}")
+        if pick["command"] != example:
+            print(f"   {DIM}book: {example}{OFF}")
+        print(f"{GRN}✔ verified against the book{OFF} {DIM}({secs:.0f}s){OFF}")
+
+if __name__ == "__main__":
+    main()

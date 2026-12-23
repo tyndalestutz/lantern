@@ -1,0 +1,14 @@
+# LLM airgap: anything running as user "llm" may only answer on loopback port 8411.
+# Everything else it sends (internet, LAN, DNS via 127.0.0.53) is logged + dropped.
+table inet llm_airgap
+delete table inet llm_airgap
+
+table inet llm_airgap {
+    chain output {
+        type filter hook output priority filter; policy accept;
+
+        meta skuid "llm" oifname "lo" tcp sport 8411 accept
+        meta skuid "llm" limit rate 6/minute log prefix "LLM-AIRGAP-BLOCK "
+        meta skuid "llm" counter drop
+    }
+}

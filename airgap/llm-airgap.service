@@ -1,0 +1,13 @@
+[Unit]
+Description=LLM airgap firewall (blocks all non-loopback traffic from user llm)
+After=nftables.service
+Before=llm-helper.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/llm/airgap.nft
+ExecStop=/usr/sbin/nft delete table inet llm_airgap
+
+[Install]
+WantedBy=multi-user.target
