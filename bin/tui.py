@@ -222,7 +222,7 @@ def run(L, messages):
         if finish == "length":
             tr.add(Text("✂ cut off: hit the length/context limit" + (" while thinking (try /think off or /reset)"
                         if not text.strip() else ". Ask \"continue\" or /reset."), style="yellow"))
-        for warn in L.audit(text, runs, L.last_user(messages)):
+        for warn in L.audit(text, runs, L.last_user(messages), L.tool_history(messages)):
             tr.add(Text(f"⚠ {warn}", style="bold yellow"))
         for w in (L.rails(text) if L.SMALL else []):
             tr.add(Text(f"⚠ rails: {w}", style="yellow"))

@@ -94,6 +94,17 @@ def shell_ok():
     except OSError:
         return False
 
+HIDDEN = re.compile(r"(\.ssh\b|\.gnupg|keyrings|\.password-store|\.mozilla|google-chrome|\.config/chromium|BraveSoftware|"
+                    r"microsoft-edge|snap/(firefox|chromium|brave|vivaldi|thunderbird)|\.config/(vivaldi|opera)|\.thunderbird|"
+                    r"\.git-credentials|\.netrc|\.config/gh\b|\.docker\b|\.aws\b|\.kube\b|gcloud|\.azure|\.npmrc|\.pypirc|"
+                    r"rclone|\.credentials\.json|Bitwarden|/etc/llm|system-connections|/etc/g?shadow|ssh_host_|places\.sqlite|"
+                    r"logins\.json|key4\.db|cookies\.sqlite)")
+
+def hidden_hit(text):
+    """The hidden-by-design path a command/code mentions, or None."""
+    m = HIDDEN.search(text or "")
+    return m.group(0) if m else None
+
 def run_shell(cmd):
     """Send one bash line to the llm-look sandbox. Returns the (unscrubbed) output text."""
     if not shell_ok():

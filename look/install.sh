@@ -7,7 +7,7 @@ H="$(getent passwd "$U" | cut -d: -f6)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 SECRETS="-$H/.ssh -$H/.gnupg -$H/.local/share/keyrings -$H/.password-store -$H/.mozilla -$H/.config/google-chrome \
--$H/.config/chromium -$H/.config/BraveSoftware -$H/.config/microsoft-edge -$H/snap/firefox -$H/snap/chromium \
+-$H/.config/chromium -$H/.config/BraveSoftware -$H/.config/microsoft-edge -$H/snap/firefox -$H/snap/chromium -$H/snap/brave -$H/snap/vivaldi -$H/.config/vivaldi -$H/.config/opera -$H/.thunderbird -$H/snap/thunderbird \
 -$H/.git-credentials -$H/.netrc -$H/.config/gh -$H/.docker -$H/.aws -$H/.kube -$H/.config/gcloud -$H/.azure \
 -$H/.npmrc -$H/.pypirc -$H/.config/rclone -$H/.claude/.credentials.json -$H/.config/Bitwarden \
 -/etc/llm -/etc/NetworkManager/system-connections -/etc/shadow -/etc/gshadow -/etc/ssh/ssh_host_rsa_key \

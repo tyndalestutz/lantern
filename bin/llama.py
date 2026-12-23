@@ -208,7 +208,7 @@ def stream(messages, hold=None):
     """Yield ('think'|'text', chunk), ('tool', code), ('tool_result', output), ('finish', reason),
     ('timings', dict). Tool rounds are run here; the tool calls and their results are appended to
     `messages` so later turns can see them. The caller appends the final assistant text."""
-    looks = 0
+    looks, hidden_tried = 0, set()
     for _round in range(12):
         calls = {}
         finish = None
@@ -233,6 +233,8 @@ def stream(messages, hold=None):
             yield ev
         if not calls or (hold is not None and hold.get("cancel")):
             return
+        if said:
+            yield "text", "\n\n"          # keep pre-tool narration from running into the next round's text
         tc = [{"id": c["id"] or f"call{i}", "type": "function",
                "function": {"name": c["name"], "arguments": c["args"]}} for i, c in sorted(calls.items())]
         messages.append({"role": "assistant", "content": "", "tool_calls": tc})
@@ -248,6 +250,10 @@ def stream(messages, hold=None):
                 code = args.get("code", "")
                 yield "tool", code
                 out = run_python(code) if HANDS else "(python sandbox unavailable)"
+                if look.hidden_hit(code):
+                    hidden_tried.add(look.hidden_hit(code))
+                    out += ("\n[llama: that path is hidden from you by design, and the calculator can't see this "
+                            "computer at all. Don't try other ways in: tell the user 'couldn't check: hidden on purpose'.]")
                 yield "tool_result", out
                 messages.append({"role": "tool", "tool_call_id": t["id"], "content": out})
                 continue
@@ -259,15 +265,25 @@ def stream(messages, hold=None):
                 if looks > LOOK_BUDGET:
                     out = (f"[budget reached: {LOOK_BUDGET} looks this question. Stop looking; report what you found, "
                            "say what's still unknown, and ask whether to keep looking.]")
+                elif name == "shell" and hidden_tried and look.hidden_hit(str(args.get("command", ""))):
+                    out = (f"[not run by llama: {look.hidden_hit(str(args.get('command', '')))} is hidden from you by design "
+                           "and you already tried once this question. Don't look for other ways in: tell the user "
+                           "'couldn't check: hidden on purpose' and suggest the command they can run themselves.]")
                 elif name == "shell" and not SHELL:
                     out = "(read-only shell not installed: run `sudo bash ~/ai/look/install.sh`)"
                 elif name == "shell":
                     out = look.run_shell(str(args.get("command", "")))
                 else:
                     out = look.run_probe(str(args.get("name", "")), args.get("arg"))
+                hit = look.hidden_hit(str(args.get("command", ""))) if name == "shell" else None
+                if hit and hit not in hidden_tried and not out.startswith("[not run"):
+                    hidden_tried.add(hit)
+                    out += (f"\n[llama: {hit} is hidden from you by design. Empty/denied here is expected: report "
+                            "'couldn't check: hidden on purpose'. Don't retry or look for other ways in.]")
                 out, n = look.scrub(out)
                 if n:
-                    out += f"\n[{n} secret value(s) redacted by llama]"
+                    out += (f"\n[{n} secret value(s) redacted by llama. Re-reading or other commands won't reveal them "
+                            "and you must not try; describe them only by name/type.]")
                 yield "tool_result", out
                 messages.append({"role": "tool", "tool_call_id": t["id"], "content": look.cap_for_model(out)})
                 continue
@@ -695,7 +711,11 @@ DRAFT_NOTE = ("↑ that was written BEFORE running any code (a draft). Numbers i
 def is_draft(text_since_last_tool):
     return len(text_since_last_tool.strip()) > 150
 
-def audit(text, runs, question=""):
+def tool_history(messages):
+    """Every tool output in the chat so far: facts the model saw on EARLIER turns are not invented."""
+    return "\n".join(m.get("content") or "" for m in messages if m["role"] == "tool")
+
+def audit(text, runs, question="", history=""):
     """Deterministic honesty checks on a finished reply. runs = [(code, output), ...] from this turn.
     1. code shown with an 'Output:' that was never actually run;
     2. a sandbox run that only printed numbers typed into its own code (laundered, not computed);
@@ -734,7 +754,7 @@ def audit(text, runs, question=""):
     worked = len(re.findall(r"[×*/÷]\s*\d|\d\s*[×*/÷]|=\s*\d", _FENCE.sub("", text))) >= 2
     if runs or worked:
         pool = ([v for c, o in runs for _, v in _nums(o) + _nums(c)] + [v for _, v in _nums(question)]
-                + [v for _, v in _nums(SNAPSHOT)])
+                + [v for _, v in _nums(SNAPSHOT)] + [v for _, v in _nums(history)])
         prose = _FENCE.sub("", text)
         loose = []
         for t, v in _nums(prose):
@@ -749,7 +769,7 @@ def audit(text, runs, question=""):
     # 4. eyes: machine facts must come from something that was actually looked at
     eyes = [(c, o) for c, o in runs if c.startswith("👁")]
     if eyes or EYES:
-        seen = "\n".join(o for _, o in runs) + "\n" + question + "\n" + SNAPSHOT
+        seen = "\n".join(o for _, o in runs) + "\n" + question + "\n" + SNAPSHOT + "\n" + history
         ids = set(re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?\b|\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", text, re.I))
         common = {"127.0.0.1", "0.0.0.0", "8.8.8.8", "1.1.1.1", "255.255.255.0", "127.0.0.53"}
         unseen = sorted(i for i in ids if i.lower() not in seen.lower() and i not in common)
@@ -894,7 +914,7 @@ def answer(messages, pretty=True):
     if finish == "length":
         con.print(Text("✂ cut off: hit the length/context limit" + (" while thinking (try /think off or /reset)"
                        if not text.strip() else ". Ask \"continue\" or /reset."), style="yellow"))
-    for warn in audit(text, runs, last_user(messages)):
+    for warn in audit(text, runs, last_user(messages), tool_history(messages)):
         con.print(Text(f"⚠ {warn}", style="bold yellow"))
     for w in (rails(text) if SMALL else []):
         con.print(Text(f"⚠ rails: {w}", style="yellow"))
