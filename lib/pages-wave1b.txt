@@ -1,0 +1,8 @@
+# Small official pages that fill wave-1 gaps (hand test, plan rev 3). Format: file-name  URL
+# File names end in _YYYY-MM so a later re-fetch of the same page replaces the old one in the index.
+usda-fsis-keep-food-safe-during-emergencies_2026-12.html  https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keep-your-food-safe-during-emergencies
+fda-food-water-safety-power-outages-floods_2026-12.html  https://www.fda.gov/food/buy-store-serve-safe-food/food-and-water-safety-during-power-outages-and-floods
+epa-emergency-disinfection-drinking-water_2026-12.html   https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water
+cdc-carbon-monoxide-basics_2026-12.html                  https://www.cdc.gov/carbon-monoxide/about/index.html
+cdc-generator-safety-fact-sheet_2026-12.pdf             https://www.cdc.gov/carbon-monoxide/media/pdfs/Generators_1.pdf
+cdc-clean-up-after-rodents_2026-12.html                  https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html

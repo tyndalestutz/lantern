@@ -389,7 +389,8 @@ def sha256_file(p):
 def scan_files():
     files = sorted((LIB / "zim").glob("*.zim"))
     if (LIB / "files").is_dir():
-        files += sorted(p for p in (LIB / "files").rglob("*") if p.suffix.lower() in (".pdf", ".txt", ".md", ".html", ".htm"))
+        files += sorted(p for p in (LIB / "files").rglob("*") if p.suffix.lower() in (".pdf", ".txt", ".md", ".html", ".htm")
+                        and not p.name.startswith(".") and p.name != "SOURCES.txt")
     return files
 
 def build(redo=None, dry=False, workers=2, optimize=False):
@@ -560,8 +561,32 @@ def build_source(c, cat, rel, f, workers):
                     else:
                         add_doc(path, title, "pdf", tier, passages, sha=info["sha"], pages=info["pages"])
                     seen_pdf[info["sha"]] = (c.execute("SELECT max(id) FROM docs").fetchone()[0], sid, RANK.get(tier, 9))
-        else:
-            raise SystemExit(f"{rel}: loose files are not supported yet (planned)")
+        else:                                    # a loose file in library/files: one document
+            suf = f.suffix.lower()
+            if suf == ".pdf":
+                if st.st_size > MAX_PDF: raise RuntimeError(f"{rel}: PDF too big")
+                blocks, npages, chars, mt, first = pdf_blocks(str(f))
+                tier = titles.get(f.name, {}).get("tier", rule["tier"])
+                title = titles.get(f.name, {}).get("title") or pick_title(mt, first, f.stem)
+                if chars / max(1, npages) < 200:
+                    stats["scanned"] += 1; add_doc(f.name, title, "pdf", tier, [], pages=npages, note="scanned: needs OCR")
+                else:
+                    add_doc(f.name, title, "pdf", tier, chunk(blocks), pages=npages)
+            elif suf in (".html", ".htm"):
+                if st.st_size > MAX_HTML: raise RuntimeError(f"{rel}: page too big")
+                raw = f.read_text("utf-8", errors="replace")
+                m = re.search(r"<title[^>]*>(.*?)</title>", raw, re.S | re.I)
+                title = norm(html.unescape(m.group(1))) if m else f.stem
+                skip = rule.get("skip", [])
+                skip_re = re.compile("|".join(f"[ -]{re.escape(x)}[ -]" for x in skip)) if skip else None
+                add_doc(f.name, title, "html", rule["tier"], chunk(html_blocks(raw, rule.get("root", []), skip_re)))
+            else:                                # .txt / .md: blank lines split paragraphs, "#" lines are headings
+                blocks = []
+                for para in re.split(r"\n\s*\n", f.read_text("utf-8", errors="replace")):
+                    hm = re.match(r"(#{1,5})\s+(.*)", para.strip())
+                    blocks.append(("h", len(hm.group(1)), hm.group(2), None) if hm and "\n" not in para.strip()
+                                  else ("p", 0, para, None))
+                add_doc(f.name, f.stem, "text", rule["tier"], chunk(blocks))
         for o, n in dupsrc.items():
             c.execute("INSERT INTO dups VALUES(?,?,?)", (sid, o, n))
         rules = rules_sig(rule, titles, pdf_names)

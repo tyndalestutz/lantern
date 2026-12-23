@@ -73,8 +73,45 @@ tier = "community"     # mixed bag: important documents are promoted in [pdf_tit
 html = false
 pdf = true
 
+# Loose files in ~/ai/library/files/ (fetched with lib/fetch_pages.sh). Name them agency-topic_YYYY-MM.ext.
 [[source]]
-match = ".*"           # loose files dropped in ~/ai/library/files/
+match = "^cdc-"
+label = "CDC"
+tier = "official"
+html = true
+pdf = true
+root = ["main"]
+skip = ["breadcrumb", "page-share", "cdc-megamenu", "cdc-footer", "site-footer", "noindex", "cdc-mobile-menu", "skippy", "links-options", "feedback"]
+
+[[source]]
+match = "^usda-"
+label = "USDA"
+tier = "official"
+html = true
+pdf = true
+root = ["main"]
+skip = ["breadcrumb", "share", "related", "feedback", "usa-sidenav"]
+
+[[source]]
+match = "^fda-"
+label = "FDA"
+tier = "official"
+html = true
+pdf = true
+root = ["main"]
+skip = ["breadcrumb", "share", "related", "feedback", "lcds-"]
+
+[[source]]
+match = "^epa-"
+label = "EPA"
+tier = "official"
+html = true
+pdf = true
+root = ["main"]
+skip = ["breadcrumb", "share", "related", "feedback", "usa-sidenav"]
+
+[[source]]
+match = ".*"           # any other loose file dropped in ~/ai/library/files/
 label = "Local file"
 tier = "community"
 html = true
@@ -95,6 +132,10 @@ firewood = ["cordwood"]
 bleeding = ["hemorrhage", "haemorrhage"]
 hemorrhage = ["bleeding"]
 tourniquet = ["tourniquets"]
+mouse = ["mice", "rodent", "rodents"]
+mice = ["mouse", "rodent", "rodents"]
+rat = ["rats", "rodent", "rodents"]
+cleanup = ["clean"]
 
 # Titles and tiers for PDFs whose embedded titles are junk. Key = file name inside the archive.
 # (The same file name in several zimgit packs is the same file; they are de-duplicated by hash anyway.)
@@ -150,3 +191,4 @@ tourniquet = ["tourniquets"]
 "Traditional Ways (2).pdf"        = { title = "The Foxfire Book" }
 "Traditional Ways (3).pdf"        = { title = "Foxfire 3" }
 "Traditional Ways (4).pdf"        = { title = "Foxfire 2" }
+"cdc-generator-safety-fact-sheet_2026-12.pdf" = { title = "CDC Generator Safety Fact Sheet: When the Power Goes Out, Keep Your Generator Outside" }
