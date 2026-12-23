@@ -24,6 +24,7 @@
 !/look/stubs/*
 !/look/test_scrub.py
 !/bin/look.py
+!/bin/librarian.py
 
 # hands (sandboxed calculator)
 !/hands/install.sh

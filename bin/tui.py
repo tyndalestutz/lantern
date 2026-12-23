@@ -182,7 +182,7 @@ def run(L, messages):
                     if kind == "tool_result":
                         mark = len("".join(out))
                     tr.add(L.tool_block(chunk) if kind == "tool" else
-                           L.tool_out(chunk, 30 if runs and runs[-1][0].startswith(("👁",)) else 12))
+                           L.tool_out(chunk, 30 if runs and runs[-1][0].startswith(("👁", "📚")) else 12))
                     busy["phase"] = "tool" if kind == "tool" else "wait"
                     set_preview(); app.invalidate()
                     continue
@@ -227,6 +227,8 @@ def run(L, messages):
                         if not text.strip() else ". Ask \"continue\" or /reset."), style="yellow"))
         for warn in L.audit(text, runs, L.last_user(messages), L.tool_history(messages)):
             tr.add(Text(f"⚠ {warn}", style="bold yellow"))
+        for note in L.library_notes(text, messages):
+            tr.add(note)
         for w in (L.rails(text) if L.SMALL else []):
             tr.add(Text(f"⚠ rails: {w}", style="yellow"))
         tps = f" · {L.state['tps']:.1f} tok/s" if L.state["tps"] and not stopped else ""

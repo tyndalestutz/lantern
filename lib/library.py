@@ -4,6 +4,7 @@
   lib status                                                what's indexed, what was skipped, what needs OCR
   lib search WORDS... [-n 8]                                a short menu of passages (what the model will see)
   lib read ID [--around N]                                  one passage, with its source (and N neighbours)
+  lib ask [-v] "question"                                   code searches, the loaded model answers from the top passages
 
 Design (docs/library-plan.md):
 - Nothing is ever read whole. Articles are cut at their headings into passages of ~120-300 words.
@@ -723,6 +724,9 @@ def main(argv):
         if ex: print(f"(also searched: {', '.join(ex)})")
         print(menu(rows) if rows else "nothing in the library matches those words.")
         print(f"({len(rows)} hits, {(time.time()-t0)*1000:.0f} ms)", file=sys.stderr)
+    elif cmd == "ask":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import ask; ask.main(rest)
     elif cmd == "read":
         around = opt("--around", 0, int)
         print(read(int(rest[0].removeprefix("L:")), around))
