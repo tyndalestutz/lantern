@@ -1,0 +1,152 @@
+# Library catalog: how each kind of source is read, ranked and labelled.
+# `lib build` reads this file. Editing a [[source]] rule changes how that source is indexed; run
+# `lib build --redo FAMILY` (or bump extractor_version in library.py) to apply it to existing sources.
+#
+# A "family" is a file name without its date, e.g. wwwnc.cdc.gov_en_all_2024-11.zim -> wwwnc.cdc.gov_en_all.
+# When a newer file of the same family is added, it replaces the older one in the index.
+
+# Ranking boost by tier (search score is multiplied by this; higher = shown earlier when relevance is similar).
+[tiers]
+official  = 1.35   # government health / emergency agencies, military manuals
+reference = 1.15   # encyclopedias, established reference books
+community = 1.00   # forum answers, hobby PDFs, recipes
+
+# Rules are matched against the family name, first match wins.
+# root: where the article text lives (id=..., class=..., or a tag name); falls back to the whole page.
+# skip: extra class/id fragments to drop (navigation, comments, sidebars are always dropped).
+# include / exclude: regexes on the entry path inside the archive.
+# html / pdf: which entry types to index.
+
+[[source]]
+match = "^wwwnc\\.cdc\\.gov_"
+label = "CDC Travelers' Health"
+tier = "official"
+html = true
+pdf = false            # the 5 PDFs are translations / a brochure
+root = ["id=mainclass", "class=contentArea", "main"]
+skip = ["leftNav", "page-share", "breadcrumb", "last-reviewed", "module-typeD", "card-body", "subfooter", "section-nav-area"]
+include = "^wwwnc\\.cdc\\.gov/travel/"
+
+[[source]]
+match = "^nhs\\.uk_"
+label = "NHS Medicines"
+tier = "official"
+html = true
+pdf = false
+root = ["main"]
+skip = ["nhsuk-breadcrumb", "sibling-nav", "nhsuk-back-link", "beta-hub-sibling-nav", "nhsuk-review-date"]
+include = "^www\\.nhs\\.uk/medicines/[^/]+/"
+
+[[source]]
+match = "^wikipedia_"
+label = "Wikipedia (summary edition)"
+tier = "reference"
+html = true
+pdf = false
+root = ["class=mw-parser-output"]
+skip = ["reference", "mw-editsection", "reflist", "navbox", "hatnote", "catlinks", "zim-footer", "metadata",
+        "noprint", "sistersitebox", "mw-references-wrap", "shortdescription", "thumb", "mw-empty-elt"]
+exclude = "^(Wikipedia|Portal|Category|Template|Help|File|Special):"
+
+[[source]]
+match = "\\.stackexchange\\.com_"
+label = "Stack Exchange"
+tier = "community"
+html = true
+pdf = false
+root = ["id=mainbar"]
+skip = ["comments", "s-user-card", "votecell", "js-post-menu", "post-taglist", "answers-header", "bottom-notice",
+        "js-post-notice", "post-signature"]
+include = "^questions/\\d+/"         # question pages only: drops user profiles, tag lists, "Highest Voted" lists
+
+[[source]]
+match = "^irp\\.fas\\.org_"
+label = "US military medicine manuals"
+tier = "official"
+html = false
+pdf = true
+
+[[source]]
+match = "^zimgit-"
+label = "zimgit preparedness pack"
+tier = "community"     # mixed bag: important documents are promoted in [pdf_titles] below
+html = false
+pdf = true
+
+[[source]]
+match = ".*"           # loose files dropped in ~/ai/library/files/
+label = "Local file"
+tier = "community"
+html = true
+pdf = true
+
+# Expansions: searching the word on the left ALSO searches the words on the right (one way only, and they
+# count as the same word for ranking). Keep them narrow: never add a word with a different meaning or dose
+# (e.g. "sanitize" surfaces use ~100x the bleach of drinking water; "chlorine" also means pool shock / ClO2).
+# The search output always says which extra words it used.
+[expand]
+bleach = ["hypochlorite"]
+disinfect = ["disinfection", "disinfecting"]
+purify = ["purification", "purifying"]
+freezer = ["frozen"]
+fridge = ["refrigerator", "refrigerated"]
+refrigerator = ["fridge"]
+firewood = ["cordwood"]
+bleeding = ["hemorrhage", "haemorrhage"]
+hemorrhage = ["bleeding"]
+tourniquet = ["tourniquets"]
+
+# Titles and tiers for PDFs whose embedded titles are junk. Key = file name inside the archive.
+# (The same file name in several zimgit packs is the same file; they are de-duplicated by hash anyway.)
+[pdf_titles]
+# tier: official = issued by a government health/emergency/military body; reference = established books
+# (Hesperian, Kearny); community = everything else. When unsure, leave it community.
+"Emergency Preparedness (1).pdf"  = { title = "Practical Emergency Preparedness: Recommended Steps to Developing Your Own Plan" }
+"Emergency Preparedness (4).pdf"  = { title = "Prepper book: Surviving the Unexpected Emergency" }
+"Emergency Preparedness (6).pdf"  = { title = "Ready Kids: Family Supply List (Ready.gov)", tier = "official" }
+"Emergency Preparedness (12).pdf" = { title = "US Army Survival Manual FM 3-05.70 (FM 21-76), May 2002", tier = "official" }
+"Emergency Preparedness (14).pdf" = { title = "USMC Summer Survival Course Handbook (Mountain Warfare Training Center, 2002)", tier = "official" }
+"Emergency Preparedness (15).pdf" = { title = "USMC Winter Survival Course Handbook (Mountain Warfare Training Center, 2002)", tier = "official" }
+"Emergency Preparedness (16).pdf" = { title = "Army survival manual text (FM 21-76 style, third-party copy)", tier = "reference" }
+"First Aid and Medicine (1).pdf"  = { title = "Emergency War Surgery, Third US Revision (2004)", tier = "official" }
+"First Aid and Medicine (2).pdf"  = { title = "A Book for Midwives: Care for Pregnancy, Birth and Women's Health (Hesperian)", tier = "reference" }
+"First Aid and Medicine (3).pdf"  = { title = "First Aid, US Army FM 4-25.11 (FM 21-11)", tier = "official" }
+"First Aid and Medicine (4).pdf"  = { title = "HHS Pandemic Influenza Plan", tier = "official" }
+"First Aid and Medicine (5).pdf"  = { title = "Wound Closure Manual (Ethicon)", tier = "reference" }
+"First Aid and Medicine (7).pdf"  = { title = "Survival and Austere Medicine: An Introduction (2nd ed., 2005, forum moderators)" }
+"First Aid and Medicine (10).pdf" = { title = "Where There Is No Dentist (Murray Dickson, Hesperian)", tier = "reference" }
+"First Aid and Medicine (11).pdf" = { title = "Where There Is No Doctor (Hesperian, 2011)", tier = "reference" }
+"First Aid and Medicine (12).pdf" = { title = "USMC Wilderness Medicine Course Student Handbook (Mountain Warfare Training Center)", tier = "official" }
+"Food Preparation (2).pdf"        = { title = "Camp recipes collection" }
+"Food Preparation (4).pdf"        = { title = "Dutch Oven Cookbook (1999)" }
+"Food Preparation (10).pdf"       = { title = "Fruits, Vegetables, Pickles, Jellies (PB724, university extension)", tier = "reference" }
+"Food Preparation (12).pdf"       = { title = "USDA Complete Guide to Home Canning, Guide 6: Fermented Foods and Pickled Vegetables", tier = "official" }
+"Food Preparation (14).pdf"       = { title = "Agrodok 12 (Agromisa): food preservation" , tier = "reference" }
+"Food Preparation (19).pdf"       = { title = "How to Start a Vegetable Garden (Old Farmer's Almanac)" }
+"Food Preparation (22).pdf"       = { title = "The Complete Guide to Home Composting (Joe Lamp'l)" }
+"Food Preparation (23).pdf"       = { title = "Seed Saving Guide (Organic Seed Alliance)" }
+"Food Preparation (25).pdf"       = { title = "The Complete Guide to Vermicomposting" }
+"Foraging (1).pdf"                = { title = "Wild Edible Directory (2011)" }
+"Foraging (2).pdf"                = { title = "Urban Foraging (David Craft, 2010-2011)" }
+"Foraging (8).pdf"                = { title = "Northern Forest Foraging Guide (Ontario)" }
+"Foraging (7).pdf"                = { title = "A Guide to Missouri's Edible and Poisonous Mushrooms (Missouri Dept. of Conservation)", tier = "official" }
+"Water (1).pdf"                   = { title = "Distillation for home drinking-water treatment (fact sheet)" }
+"Water (2).pdf"                   = { title = "Purifying Water During an Emergency (Washington State Dept. of Health, 2013)", tier = "official" }
+"Water (3).pdf"                   = { title = "Giardia: Drinking Water Fact Sheet" }
+"Water (4).pdf"                   = { title = "US Geological Survey water-supply paper (1920s, historical)" }
+"Water (5).pdf"                   = { title = "Safe Water School Training Manual (SODIS / Eawag)", tier = "reference" }
+"Water (6).pdf"                   = { title = "WATER, by Jiyani (survival notes)" }
+"Water (7).pdf"                   = { title = "Water (survival chapter, unknown author)" }
+"Nuclear Threats (1).pdf"         = { title = "Nuclear Winter: The Anthropology of Human Survival (1985 proceedings)" }
+"Nuclear Threats (2).pdf"         = { title = "FEMA P-1029 Radiological Emergency Preparedness Program Manual (2019)", tier = "official" }
+"Nuclear Threats (3).pdf"         = { title = "Protection in the Nuclear Age (FEMA H-20, June 1985, historical)", tier = "official" }
+"Nuclear Threats (4).pdf"         = { title = "Fallout shelter booklet MP-15 (Office of Civil and Defense Mobilization, historical)", tier = "official" }
+"Nuclear Threats (5).pdf"         = { title = "Nuclear War Survival Skills (Cresson Kearny)", tier = "reference" }
+"Knots (3).pdf"                   = { title = "Knots, hitches, splices, block and tackle, wire rope (book)" }
+"Knots (4).pdf"                   = { title = "Knots for Mountaineering, Camping, Climbing, Utility, Rescue (Phil D. Smith)" }
+"Knots (6).pdf"                   = { title = "US Army rigging manual, Ch. 2: Knots, Splices, Attachments and Ladders", tier = "official" }
+"Knots (10).pdf"                  = { title = "Pioneering merit badge booklet (Scouts)" }
+"Traditional Ways (1).pdf"        = { title = "Bush Leatherwork (Ron Edwards)" }
+"Traditional Ways (2).pdf"        = { title = "The Foxfire Book" }
+"Traditional Ways (3).pdf"        = { title = "Foxfire 3" }
+"Traditional Ways (4).pdf"        = { title = "Foxfire 2" }

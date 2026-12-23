@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# launcher: the librarian's index (build / status / search / read). See ~/ai/lib/library.py
+exec "$HOME/ai/.venv/bin/python" -I "$HOME/ai/lib/library.py" "$@"

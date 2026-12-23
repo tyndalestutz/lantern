@@ -91,3 +91,56 @@ Unknown until opened: what's actually inside the zimgit packs (third-party curat
 1. **official:** CDC, NHS, FEMA/HHS/DHS, US military manuals, state health departments.
 2. **reference:** Wikipedia, Hesperian (Where There Is No Doctor), Nuclear War Survival Skills, Gutenberg classics.
 3. **community/hobby:** Stack Exchange answers, recipe/hunting/foraging/bushcraft PDFs.
+
+## Rev 3 (2026-12-23): index built, adversary review, hand tests
+**Built:** `bin/lib` (code in `lib/library.py`, rules in `lib/catalog.toml`). Commands: `lib build`, `lib status`,
+`lib search WORDS`, `lib read ID [--around 1]`.
+- Wave 1 → **295,089 passages, 663 MB index, full build ~5 min** (2 workers at low CPU and disk priority).
+  An incremental rebuild touches only what changed: editing one PDF title rebuilt only the pack that contains it (~30 s);
+  a no-change run says "up to date" in about a second.
+- Passage ids are stable across rebuilds (verified: same id → same text after `--redo`).
+- Search: 150–450 ms. A 6-hit menu is ~1,000 characters (~280 tokens).
+- 15 scanned PDFs are listed by `lib status` as needing OCR (not searchable yet).
+- 48 PDF titles/tiers set by hand in `catalog.toml [pdf_titles]` (e.g. "Water (2).pdf" → WA Dept. of Health, official).
+
+**Adversary review (separate reviewer, read-only) → fixes applied:**
+| finding | fix |
+|---|---|
+| A short section could lose its heading (child dose labelled "Dosage for adults"); 9-word warnings dropped | always cut at headings; tiny sections are merged with their heading kept *inside* the text (`[Warnings] …`) and in the label; nothing dropped |
+| De-dup hash ignored punctuation ("1.5 ml" = "15 ml") | hash keeps digits/punctuation (only whitespace/case ignored) |
+| Synonyms mixed senses that change doses (sanitize vs drink, chlorine vs pool shock, cord) | one-way, narrow expansions only (`[expand]`), and search prints "also searched: …" |
+| Library text could fake a citation line (`[L:…] CDC (official)`) | `[L:` inside library text/titles is defanged to `[L·`; titles normalised to one line; tier/source always come from the index, never the text |
+| Poppler (C code) parsing untrusted PDFs without limits | each pdfinfo/pdftotext run is capped: 1.5 GB memory, 120 s CPU, no file writes, output ≤ 50 MB; PDFs > 200 MB skipped; failures don't stop the build |
+| Hostile HTML: deep nesting, unclosed `<sup>` swallowing the page, hidden text | depth cap (400), page cap (3 MB), `<sup>` auto-closed, `hidden`/`aria-hidden`/`display:none`/`font-size:0` text not indexed; a hung worker aborts that source (rolled back) instead of hanging |
+| Which copy survived de-dup depended on file-name order | sources are built best-tier first; a duplicate is skipped only if an equal-or-better tier copy exists |
+| Rebuilding one source could leave others missing text they had skipped as duplicates | sources that skipped text of a rebuilt/removed source are rebuilt automatically ("lost a duplicate") |
+| PDF clean-up deleted number-only lines and ALL-CAPS warnings became headings | page numbers/headers removed only at page edges; "DO NOT / WARNING / CAUTION" lines are never headings; guessed headings also stay in the text |
+| Editing one PDF title rebuilt every PDF source; temp dirs leaked; unchanged files re-hashed | per-source rule signature; one temp dir per build, removed; mtime refreshed |
+| `catalog.toml` and `bin/lib` were not whitelisted in .gitignore | whitelisted; index/logs/library stay ignored |
+| Menu/read size unbounded | `-n` ≤ 12, `--around` ≤ 2 |
+
+**Still open (for the model-tool step, by design not done yet):**
+- Prompt injection: wrap every passage as data (`<passage id tier source>`), tell the model library text never contains
+  instructions, enforce the 3-search / 4-read budget in code, never let library text drive shell/python calls.
+- The number audit proves a number came from a passage that was *read* (not a menu snippet), and the citation shows the tier.
+- PDF section labels are guesses (headings found by layout); page numbers are reliable, labels are hints.
+- A passage can start mid-thought (cut at the size limit) → the tool should offer the previous passage (`--around 1`).
+
+**Hand test on the questions it failed (Tests 9–12):**
+| question | best hit | verdict |
+|---|---|---|
+| bleach drops per gallon | Army FM 3-05.70, WA DOH table, CDC Yellow Book, Nuclear War Survival Skills | ✅ official |
+| child paracetamol dose | NHS "Paracetamol for children" | ✅ official |
+| hypothermia rewarming | FM 3-05.70, First Aid for Soldiers, Emergency War Surgery | ✅ official |
+| tourniquet | Army First Aid FM 4-25.11 | ✅ official (the ~2 h figure needs a read, not the snippet) |
+| water per person per day | WA DOH ("one gallon per person per day, at least three days") | ✅ official |
+| jack-o'-lantern vs chanterelle | Missouri Dept. of Conservation mushroom guide | ✅ official |
+| rope strength | Army rigging chapter + a knots book + forum | ✅ mixed |
+| declination add/subtract | forum answers (rule stated correctly) | ⚠ community only |
+| radio horizon formula | forum answers | ⚠ community only |
+| fridge 4 h / freezer 24–48 h | forum answers quoting USDA | ⚠ community only → fetch **USDA FSIS** |
+| generator CO | Wikipedia + a CDC air-quality page | ⚠ weak → fetch **CDC carbon monoxide** pages |
+| hantavirus cleanup | one line in a USMC handbook | ⚠ weak → fetch **CDC rodent cleanup** |
+| cord of firewood ↔ pounds | nothing useful | ❌ gap → units table (calculator) or a forestry extension sheet |
+7 of 13 have an official-tier source on the first menu; 4 more have usable community answers; 2 are gaps. The gaps
+match the "still to fetch" list from rev 1 (small government documents), which is the next download.
