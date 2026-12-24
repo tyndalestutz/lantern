@@ -144,6 +144,8 @@ mouse = ["mice", "rodent", "rodents"]
 mice = ["mouse", "rodent", "rodents"]
 rat = ["rats", "rodent", "rodents"]
 cleanup = ["clean"]
+outage = ["power"]
+generator = ["generators"]
 
 # Titles and tiers for PDFs whose embedded titles are junk. Key = file name inside the archive.
 # (The same file name in several zimgit packs is the same file; they are de-duplicated by hash anyway.)

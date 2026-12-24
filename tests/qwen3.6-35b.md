@@ -456,3 +456,25 @@ Findings:
   "preservative" amounts (WA DOH 2 drops/gal) or FEMA's "treated tap water needs nothing added". B.
 - Time with the library: think OFF 33–201 s (most 65–90 s), think ON 54–214 s. **Think OFF is now as accurate as
   think ON on these and ~1.5–2× faster** → recommend thinking off for library questions.
+
+### L1 on the 4B via `lib ask` (code does the search, model only reads 4 passages; thinking off)
+Run 1 → fixes → run 2. Time per answer 19–45 s (avg ~32 s), reading 0.8–1.7k tokens. The big model with tools: 33–214 s.
+| # | run 2 grade | notes |
+|---|---|---|
+| 1 bleach | C+ | 30 drops ✓, but credits a 60-min wait to WA DOH and cites nothing (flagged) |
+| 2 fridge/freezer | A- | discard milk, 24 h; over-cites |
+| 3 radio | A | 11.2 mi from the card |
+| 4 cords | A | 0.5–0.6 cord |
+| 5 declination | A | 66° |
+| 6 tourniquet | B | "leave it in place indefinitely" overstates "don't loosen" |
+| 7 generator | A (run 1: C) | run 1 retrieval missed the CDC sheet ("outage" ≠ "power goes out") and the model then quoted the rule while saying "not answered" |
+| 8 droppings | B- | method ok, but left out the 30-min airing and 5-min soak |
+| 9 mushrooms | B- | false chanterelle only; missed jack-o'-lantern (the dangerous one) |
+| 10 stored water | A | six months |
+| 11 not in library | A | "Not in the library" |
+| 12 conflict | B | surfaced the storage-vs-disinfection conflict, but misread NWSS "2 drops per quart" as per gallon |
+Fixes between runs: passages shown to the 4B as [P1]..[P4] and mapped back to [L:id] by code (it garbled 6-digit ids:
+"L:60761"); "answer first; a general rule that covers the question IS the answer"; catalog expansions outage→power,
+generator→generators.
+Takeaway: for single-passage lookups the 4B + code retrieval is ~3× faster than the big model's tool loop and about as
+accurate. It is weak at combining steps from several passages and at table rows (per quart vs per gallon).
