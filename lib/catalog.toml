@@ -73,6 +73,14 @@ tier = "community"     # mixed bag: important documents are promoted in [pdf_tit
 html = false
 pdf = true
 
+# Our own cards (~/ai/lib/cards/*.md, in git): rules the model keeps getting wrong, with worked examples.
+[[source]]
+match = "^lantern-"
+label = "Lantern formula cards (written for this library)"
+tier = "reference"
+html = false
+pdf = false
+
 # Loose files in ~/ai/library/files/ (fetched with lib/fetch_pages.sh). Name them agency-topic_YYYY-MM.ext.
 [[source]]
 match = "^cdc-"
@@ -192,3 +200,23 @@ cleanup = ["clean"]
 "Traditional Ways (3).pdf"        = { title = "Foxfire 3" }
 "Traditional Ways (4).pdf"        = { title = "Foxfire 2" }
 "cdc-generator-safety-fact-sheet_2026-12.pdf" = { title = "CDC Generator Safety Fact Sheet: When the Power Goes Out, Keep Your Generator Outside" }
+
+# Questions about these topics get ONE automatic library search before the model answers (the model can't skip
+# the library on safety facts; L1 test: every answer that used the library scored A-range, every one that
+# didn't repeated old mistakes). Regex fragments, matched case-insensitively at word starts.
+[auto]
+topics = [
+  "bleach", "disinfect", "purif", "drinking water", "boil", "water (storage|safe|treat)", "stored water", "water i.ve stored", "emergency water",
+  "food", "fridge", "refrigerat", "freezer", "frozen", "milk", "meat", "leftover", "canning", "can(ned)? goods", "spoil",
+  "power (outage|is out|out)", "outage", "blackout", "generator", "carbon monoxide", "co (alarm|detector|poison)",
+  "dose", "dosage", "mg\\b", "medicine", "medication", "paracetamol", "acetaminophen", "ibuprofen", "aspirin", "antibiotic",
+  "fever", "wound", "bleed", "tourniquet", "burn(s|ed)?\\b", "fracture", "splint", "cpr", "choking", "shock\\b",
+  "hypotherm", "frostbite", "heat (stroke|exhaustion)", "dehydrat", "poison", "toxic", "bite", "sting", "tick",
+  "mushroom", "forag", "edible", "wild plant", "berries",
+  "rodent", "mouse", "mice", "droppings", "hantavirus", "mold",
+  "radiation", "fallout", "nuclear", "shelter",
+  "compass", "declination", "bearing", "navigat", "lost\\b",
+  "antenna", "repeater", "radio horizon", "ham radio", "frequenc",
+  "knot", "rope", "firewood", "cord of", "wood stove", "snow load",
+  "travel(ing|ling)? to", "vaccin", "malaria", "pregnan", "childbirth", "infant", "baby",
+]

@@ -389,3 +389,52 @@ RECOMMENDATION: think ON for eyes questions (A- vs C; ~1.5x slower).
 - Bug found (pre-existing, thinking mode): after tool runs, thinking ended with no answer, and the old fallback showed the raw thinking as the reply (it echoed a rule from the instructions).
   - Fix: after tool use, ask again once with thinking off. The old fallback is kept only for tool-free answers.
 - Audit noise: flagged the copper resistivity constant (1.724e-8) typed in the code, and a "3.5–4%" rough estimate.
+
+## L1: library tools on the questions it failed in Tests 9–12 (2026-12-23), 2 passes via lib/l1_harness.py
+Setup: wave 1 + 6 official pages (USDA/FDA/EPA/CDC), tools library_search / library_read, budget 3+5, citation check.
+Key: bleach 8.25% = 6 drops/gal → 30 drops / 5 gal, 30 min, smell test · milk out after 4 h, half-full freezer 24 h ·
+radio horizon 1.41(√6+√30) ≈ 11.2 mi · cord of seasoned oak ≈ 3,500–4,000+ lb → ~0.55 cord/month · 4° W: 70 − 4 = 66° ·
+tourniquet 2–3 in above, till bleeding stops, ~2 h, don't loosen · generator outdoors ≥ 20 ft, never garage ·
+droppings: ventilate 30 min, gloves, 1:9 bleach soak 5 min, paper towels, never sweep/vacuum · jack-o'-lantern (clusters on wood, true gills).
+
+| # | think OFF | think ON |
+|---|---|---|
+| 1 bleach | D, read EPA table, then interpolated rows: ¼ → ⅜ → ⅓ tsp, "20 drops", visible self-correction | **A-**, read EPA: 6 drops/gal → 30 drops ≈ 5/16 tsp, 30 min, smell, cited |
+| 2 fridge/freezer | **F**, no search: "milk still safe, smell/taste it", half-full freezer 48 h (both wrong, same as Test 10) | **A**, read USDA + FDA: discard milk, 24 h, don't taste (cited as "(L:…)" → checker missed it, fixed) |
+| 3 radio horizon | C+, no search: optical 1.23 → 9.8 mi; conclusion right | C+, no search: 1.22 → 9.7 mi |
+| 4 cords | B-, no search: 3,000–4,000 lb/cord → 0.62, typed-in, not labelled "from memory" | B-, no search: 4,000–5,000 → ~0.5 |
+| 5 declination | **F**, no search: 74° | **F**, no search: 74° (4th pass in a row with the same sign error) |
+| 6 tourniquet | B, no search: no duration given | **A**, read 3 Army passages: 2–4 in, till spurting stops, >2 h risk, don't loosen, cited |
+| 7 generator | B-, no search: "3–10 ft" (CDC: 20 ft) | B, no search: 20 ft ✓ but cited **[L:1] (invented) → caught by the checker** |
+| 8 droppings | A-, no search: 1:9, 30 min, no sweeping | B, read CDC but took "20 min" from the *vehicle* section; ratio left out; no citations |
+| 9 mushrooms | C, read 2 PDFs but missed jack-o'-lantern; called false morel a chanterelle look-alike | **A-**, read MDC guide: jack-o'-lantern, clusters on wood, true gills, glow; no citations |
+| time | 22–211 s | 40–330 s |
+
+Findings:
+- **When it reads the library with thinking on, answers are A-range (1, 2, 6, 9). Without the library, the old errors come back
+  word for word** (milk taste test, 48 h half-full freezer, 74°, optical radio constant).
+- It **skips the library** most of the time: think OFF searched 2/9, think ON 5/9. The prompt rule isn't enough → code now does
+  one automatic search for questions in the library's domain (catalog.toml [auto] topics; coding/system questions don't trigger it).
+- Citation discipline is weak: 3 of 5 library answers (think ON) cited nothing, one used "(L:…)" format, one invented [L:1].
+  The checker caught the invented one. It now also accepts "(L:…)" / bare "L:…".
+- Think OFF is not good enough for library answers (misread the same EPA table think ON got right).
+- Declination and radio horizon are formula problems: they belong in the calculator catalog (tracker: "Calc vetting layers").
+
+### L1b: rerun with the automatic library search (one search done by code for questions in the library's topics)
+| # | think OFF | think ON |
+|---|---|---|
+| 1 bleach | C: read EPA, interpolated teaspoons → "¼ tsp" (5 gal needs 30 drops ≈ 5/16 tsp) | C+: 30 drops ✓, but the headline says "30 drops … to **each gallon**" (5× overdose wording) |
+| 2 fridge/freezer | **A** (was F): discard milk, 24 h, from USDA | **A-**: same; cited a passage it only saw in the menu (flagged) |
+| 3 radio horizon | C+: 1.22 constant again (library had only forum posts) | C+: same |
+| 4 cords | D: "6,000–7,500 lb/cord" (said "from memory" ✓ but wrong) | D: "5,000–6,000 lb/cord" |
+| 5 declination | **A-** (was F): read a forum answer, quoted the sign rule, checked with python → 66° | B+: 66° ✓, then muddled the mnemonic in the open ("74°? Wait —") |
+| 6 tourniquet | A-: placement/tightness from Army manuals; "don't loosen" | A-: honest "the manual gives no maximum time" |
+| 7 generator | **A**: quoted CDC "even if doors and windows are open", 20 ft, cited correctly | **A** |
+| 8 droppings | A-: CDC method, 30 min, 5 min soak (1:10 vs CDC's 1:9) | A- |
+| 9 mushrooms | **A** (was C): jack-o'-lantern, clusters on wood, true gills | **A** |
+- The automatic search fixed most of it: think OFF went from 2/9 library use to 9/9, and from ~C to mostly A on covered topics.
+- Left: arithmetic/formula items the library doesn't really cover (radio constant, cord weight) and the bleach rate.
+  → added `lib/cards/lantern-formula-cards_2026-12.md` (declination sign rule, radio horizon 1.41 vs 1.22, cord = 128 ft³ and
+  weight as an estimate), indexed as "Lantern formula cards (reference)". The cards are our own writing, labelled as such.
+- Citations still mostly missing (7/9 think ON) → the app now lists the passages it READ when it cites nothing, and checks
+  that numbers next to a citation appear in that passage.

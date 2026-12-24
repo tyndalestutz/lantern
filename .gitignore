@@ -65,4 +65,6 @@ llama.cpp/
 !/lib/*.txt
 !/lib/*.py
 !/lib/*.toml
+!/lib/cards/
+!/lib/cards/*.md
 !/bin/lib

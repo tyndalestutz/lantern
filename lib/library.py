@@ -376,8 +376,8 @@ def drop_source(c, sid, removing=False):
 RANK = {"official": 0, "reference": 1, "community": 2}
 
 def rules_sig(rule, titles, names):
-    """What a source's index depends on in the catalog: its rule + only the PDF titles that apply to its files."""
-    mine = {k: v for k, v in titles.items() if k in names} if rule.get("pdf") else {}
+    """What a source's index depends on in the catalog: its rule + only the titles that apply to its files."""
+    mine = {k: v for k, v in titles.items() if k in names}
     return json.dumps({**rule, "titles": mine}, sort_keys=True)
 
 def sha256_file(p):
@@ -387,8 +387,16 @@ def sha256_file(p):
     return h.hexdigest()
 
 # ----------------------------------------------------------------------------------------------- build
+CARDS = Path(__file__).resolve().parent / "cards"     # our own hand-checked cards (kept in git)
+
+def rel_of(f):
+    return str(f.relative_to(LIB)) if f.is_relative_to(LIB) else f"cards/{f.name}"
+
+def path_of(rel):
+    return CARDS / rel[6:] if rel.startswith("cards/") else LIB / rel
+
 def scan_files():
-    files = sorted((LIB / "zim").glob("*.zim"))
+    files = sorted((LIB / "zim").glob("*.zim")) + sorted(CARDS.glob("*.md"))
     if (LIB / "files").is_dir():
         files += sorted(p for p in (LIB / "files").rglob("*") if p.suffix.lower() in (".pdf", ".txt", ".md", ".html", ".htm")
                         and not p.name.startswith(".") and p.name != "SOURCES.txt")
@@ -407,14 +415,15 @@ def build(redo=None, dry=False, workers=2, optimize=False):
         if fam not in newest or date > newest[fam][1]: newest[fam] = (f, date)
     known = {r[1]: r for r in c.execute("SELECT id, file, family, sha256, size, mtime, extractor, rules, status FROM sources")}
     plan, rebuild_ids = [], set()
-    present = {str(f.relative_to(LIB)) for f in files}
+    present = {rel_of(f) for f in files}
     for rel, r in known.items():                                    # removed files
         if rel not in present:
             plan.append(("remove", rel, None))
     for f in files:
-        rel = str(f.relative_to(LIB)); fam, date = family_of(f.name)
+        rel = rel_of(f); fam, date = family_of(f.name)
         rule = rule_for(cat, fam); r = known.get(rel); st = f.stat()
-        names = {p.split("/")[-1] for p, in c.execute("SELECT path FROM docs WHERE source_id=? AND kind='pdf'", (r[0],))} if r else set()
+        names = {p.split("/")[-1] for p, in c.execute("SELECT path FROM docs WHERE source_id=? AND (kind='pdf' OR ?)",
+                                                         (r[0], not rel.startswith("zim/")))} if r else set()
         rules = rules_sig(rule, cat.get("pdf_titles", {}), names)
         if newest[fam][0] != f:
             if not r or r[8] != "superseded": plan.append(("supersede", rel, f))
@@ -453,7 +462,7 @@ def build(redo=None, dry=False, workers=2, optimize=False):
         for rid in rebuild_ids:                                      # sources that skipped text of a changed one
             row = c.execute("SELECT file FROM sources WHERE id=? AND status='ok'", (rid,)).fetchone()
             if row and row[0] not in done and row[0] not in {t[0] for t in todo}:
-                print(f"  {'build (lost a duplicate)':28s} {row[0]}"); todo.append((row[0], LIB / row[0]))
+                print(f"  {'build (lost a duplicate)':28s} {row[0]}"); todo.append((row[0], path_of(row[0])))
         rebuild_ids = set()
         todo = [t for t in todo if t[0] not in done]
         if not todo: break
@@ -563,7 +572,7 @@ def build_source(c, cat, rel, f, workers):
                         add_doc(path, title, "pdf", tier, passages, sha=info["sha"], pages=info["pages"])
                     seen_pdf[info["sha"]] = (c.execute("SELECT max(id) FROM docs").fetchone()[0], sid, RANK.get(tier, 9))
         else:                                    # a loose file in library/files: one document
-            suf = f.suffix.lower()
+            suf = f.suffix.lower(); pdf_names.add(f.name)
             if suf == ".pdf":
                 if st.st_size > MAX_PDF: raise RuntimeError(f"{rel}: PDF too big")
                 blocks, npages, chars, mt, first = pdf_blocks(str(f))
@@ -587,7 +596,8 @@ def build_source(c, cat, rel, f, workers):
                     hm = re.match(r"(#{1,5})\s+(.*)", para.strip())
                     blocks.append(("h", len(hm.group(1)), hm.group(2), None) if hm and "\n" not in para.strip()
                                   else ("p", 0, para, None))
-                add_doc(f.name, f.stem, "text", rule["tier"], chunk(blocks))
+                h1 = next((b[2] for b in blocks if b[0] == "h" and b[1] == 1), None)
+                add_doc(f.name, titles.get(f.name, {}).get("title") or h1 or f.stem, "text", rule["tier"], chunk(blocks))
         for o, n in dupsrc.items():
             c.execute("INSERT INTO dups VALUES(?,?,?)", (sid, o, n))
         rules = rules_sig(rule, titles, pdf_names)
@@ -607,7 +617,9 @@ def build_source(c, cat, rel, f, workers):
 # ----------------------------------------------------------------------------------------------- search
 STOP = set("""a an the i me my we you your how do does did can could would should to of in on for with from by at is are
 was were be been it its this that these those what which who whom when where why and or not no some any all each
-much many get make use using want need way into about out up down please tell give find much per""".split())
+much many get make use using want need way into about out up down please tell give find much per
+lot lots found says say here there so right now roughly around still ok okay exactly really just like also then than
+if will i'm im it's got have has had my mine our your""".split())
 
 def query_terms(text, syn):
     """-> list of groups; each group is a list of alternatives (a word or a "quoted phrase")."""
@@ -632,6 +644,7 @@ def search(text, n=8, per_doc=2, c=None):
     cat, syn = load_catalog()
     c = c or db(readonly=True)
     groups = query_terms(text, syn)
+    search.coverage = []                  # share of the query's words each returned passage contains
     n = max(1, min(n, 12))
     if not groups: return []
     tw = cat["tiers"]
@@ -645,13 +658,13 @@ def search(text, n=8, per_doc=2, c=None):
     for r in rows:
         hay = r[11]
         cov = sum(1 for p in pats if p.search(hay)) / len(groups)
-        scored.append((r[1] * tw.get(r[2], 1.0) * (0.25 + 0.75 * cov * cov), r))
+        scored.append((r[1] * tw.get(r[2], 1.0) * (0.25 + 0.75 * cov * cov), r + (cov,)))
     scored.sort(key=lambda x: x[0])
     out, per = [], {}
     for s, r in scored:
         if per.get(r[10], 0) >= per_doc: continue
         per[r[10]] = per.get(r[10], 0) + 1
-        out.append(r[:10])
+        out.append(r[:10]); search.coverage.append(r[12])
         if len(out) >= n: break
     return out
 
@@ -667,7 +680,9 @@ def menu(rows):
         lines.append(f"[L:{pid}] {label} ({tier}, {date[:7]}{pg}) · {where[:90]}\n    {defang(norm(snip))[:180]}")
     return "\n".join(lines)
 
-def read(pid, around=0, c=None):
+def read(pid, around=0, c=None, trim=0):
+    """trim=N: neighbour passages are cut to the N words nearest the asked-for passage (enough to finish a
+    sentence or table that was split; ~3x fewer tokens for the model than whole neighbours)."""
     c = c or db(readonly=True)
     around = max(0, min(around, 2))
     r = c.execute("""SELECT p.doc_id, p.ord FROM passages p WHERE p.id=?""", (pid,)).fetchone()
@@ -682,6 +697,9 @@ def read(pid, around=0, c=None):
         title, section, body, pages, tier, label, date, path, kind = q
         pg = f" · p. {pages}" if pages else ""
         where = defang(norm(f"{title}{' › ' + section if section else ''}"))
+        if trim and i != pid and len(body.split()) > trim:
+            w = body.split()
+            body = ("… " + " ".join(w[-trim:])) if ids.index(i) < ids.index(pid) else (" ".join(w[:trim]) + " …")
         out.append(f"[L:{i}] {label} ({tier}, archived {date}) · {where}{pg}\n{defang(body)}")
     prev = c.execute("SELECT id FROM passages WHERE doc_id=? AND ord<? ORDER BY ord DESC LIMIT 1", (r[0], r[1] - around)).fetchone()
     nxt = c.execute("SELECT id FROM passages WHERE doc_id=? AND ord>? ORDER BY ord LIMIT 1", (r[0], r[1] + around)).fetchone()

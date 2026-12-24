@@ -219,6 +219,18 @@ def stream(messages, hold=None):
     looks, hidden_tried = 0, set()
     used_tools, plain = False, False
     lib_used, turn_start = {"search": 0, "read": 0}, len(messages)
+    q = messages[-1].get("content") if messages and messages[-1].get("role") == "user" else None
+    if LIBRARY and isinstance(q, str) and librarian.auto_topic(q):
+        # safety/how-to facts: one library search is done for the model (in L1 it skipped the library and
+        # repeated old mistakes). It still chooses what to read. Appended for good, so the prompt cache holds.
+        words = librarian.auto_words(q)
+        call = {"id": f"auto{len(messages)}", "type": "function",
+                "function": {"name": "library_search", "arguments": json.dumps({"words": words})}}
+        out = librarian.run("library_search", {"words": words}, lib_used)
+        yield "tool", librarian.label("library_search", {"words": words}) + "  (automatic)"
+        yield "tool_result", out
+        messages.append({"role": "assistant", "content": "", "tool_calls": [call]})
+        messages.append({"role": "tool", "tool_call_id": call["id"], "content": out})
     for _round in range(12):
         calls = {}
         finish = None
