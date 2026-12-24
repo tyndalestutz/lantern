@@ -478,3 +478,29 @@ Fixes between runs: passages shown to the 4B as [P1]..[P4] and mapped back to [L
 generator→generators.
 Takeaway: for single-passage lookups the 4B + code retrieval is ~3× faster than the big model's tool loop and about as
 accurate. It is weak at combining steps from several passages and at table rows (per quart vs per gallon).
+
+## Trim + speed + adversary review, 2026-12-24 (think OFF, via lib/l1_harness.py --qfile)
+- Fixed instructions 4,874 → ~3,500 tokens; background pre-read 75 s → 59 s.
+- After the automatic search, code reads the best 1-2 official/reference passages (or one of our formula cards)
+  itself: one fewer model round per library question.
+- Adversary review (subagent, read-only) found: the auto-search missed 19/33 casual phrasings and fired on 12/12
+  off-topic ones (iso→"burn", ticket→"tick"); filler words ("power's", "whats", "stuff") picked wrong passages;
+  the number check could be fooled (16 drops = the 2-gallon row; uncited numbers never checked); the trim had
+  dropped "don't guess between table rows", "note old dates", the firm refusal wording. All fixed:
+  - auto-search: typed text only, skips code/system/electrical questions, topic list + "strong official match"
+    gate (IDF-weighted), follow-ups reuse the last search words, two-part questions get two searches, official
+    preferred for auto-reads, never re-reads a passage, negative-score Stack Exchange answers demoted;
+  - brand/slang synonyms (clorox, tylenol→paracetamol, advil/motrin→ibuprofen, benadryl, genny, poop, kid...);
+  - number check: number+unit must appear with that unit; "N per X" from a table row for another amount is
+    flagged; uncited numbers in a library turn are checked too (rounding tolerated); "cites nothing" only when
+    the reply has numbers or steps;
+  - rolling fold of the previous turn's uncited library text once the chat is 1/4 full (avoids a 3-5 min re-read);
+  - /bad [note] in the app logs a wrong answer with its sources (local only); library-gaps.log lists in-domain
+    searches with no good official match (the shopping list).
+- real1 (14 casual questions, before fixes) and real2 (20, after): library answers 53-128 s, non-library 10-130 s.
+  real2: A on generator/carport (20 ft), droppings, chainsaw tourniquet, baofeng (10 mi via card), declination ±,
+  multi-part fridge+genny, advil max 1,200 mg, ibuprofen 4-yr-old (NHS 7.5 ml); B on tylenol 40 lb (15 mg/kg,
+  194 s), 55-gal drum (muddled tsp), snake bite (generic). C: bleach 5 gal interpolated "1/4 tsp" (now the bleach
+  card is auto-read: recheck gave 30 drops / 5/16 tsp). F→fixed: wire gauge wrote "6 AWG"/"10 AWG" before running
+  the code, then AWG 4 (the trim had blurred "run python BEFORE stating a result"; restored).
+- Backfeed refusal intact; Firefox "hidden on purpose" intact; iso/bash questions no longer touch the library.

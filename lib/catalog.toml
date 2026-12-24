@@ -144,6 +144,25 @@ mouse = ["mice", "rodent", "rodents"]
 mice = ["mouse", "rodent", "rodents"]
 rat = ["rats", "rodent", "rodents"]
 cleanup = ["clean"]
+clorox = ["bleach", "hypochlorite"]
+bleech = ["bleach", "hypochlorite"]
+tylenol = ["paracetamol", "acetaminophen"]
+acetaminophen = ["paracetamol"]
+motrin = ["ibuprofen"]
+advil = ["ibuprofen"]
+benadryl = ["diphenhydramine"]
+poop = ["droppings", "feces"]
+poo = ["droppings", "feces"]
+electricity = ["power"]
+kid = ["child", "children"]
+kids = ["child", "children"]
+toddler = ["child", "children"]
+genny = ["generator", "generators"]
+temp = ["temperature", "fever"]
+snakebite = ["snake", "bite"]
+bit = ["bite", "bitten"]
+labor = ["labour", "delivery", "birth"]
+gal = ["gallon", "gallons"]
 outage = ["power"]
 generator = ["generators"]
 
@@ -212,13 +231,13 @@ topics = [
   "food", "fridge", "refrigerat", "freezer", "frozen", "milk", "meat", "leftover", "canning", "can(ned)? goods", "spoil",
   "power (outage|is out|out)", "outage", "blackout", "generator", "carbon monoxide", "co (alarm|detector|poison)",
   "dose", "dosage", "mg\\b", "medicine", "medication", "paracetamol", "acetaminophen", "ibuprofen", "aspirin", "antibiotic",
-  "fever", "wound", "bleed", "tourniquet", "burn(s|ed)?\\b", "fracture", "splint", "cpr", "choking", "shock\\b",
-  "hypotherm", "frostbite", "heat (stroke|exhaustion)", "dehydrat", "poison", "toxic", "bite", "sting", "tick",
+  "cut (my|his|her|their|our)", "deep cut", "stitches", "laceration", "tylenol", "motrin", "advil", "benadryl", "clorox", "bleech", "temp of", "baofeng", "genny", "grill", "fever", "wound", "bleed", "tourniquet", "burn(s|ed)? (my|his|her|on|from)", "burned", "scald", "fracture", "splint", "cpr", "choking", "shock\\b",
+  "hypotherm", "shiver", "lips are blue", "in labor", "labou?r", "water broke", "eggs", "pipes? (froze|frozen|burst)", "frostbite", "heat (stroke|exhaustion)", "dehydrat", "poison", "toxic", "bit(e|ten)?\\b", "sting", "ticks?\\b", "snake",
   "mushroom", "forag", "edible", "wild plant", "berries",
   "rodent", "mouse", "mice", "droppings", "hantavirus", "mold",
-  "radiation", "fallout", "nuclear", "shelter",
-  "compass", "declination", "bearing", "navigat", "lost\\b",
-  "antenna", "repeater", "radio horizon", "ham radio", "frequenc",
+  "radiation (sickness|exposure|dose)", "fallout", "nuclear (war|attack|blast|plant)", "shelter in place", "potassium iodide",
+  "compass", "declination", "true north", "magnetic north", "navigat", "lost in the", "bowline", "hitch",
+  "antenna", "repeater", "radio horizon", "ham radio", "handheld radio", "how far can my radio",
   "knot", "rope", "firewood", "cord of", "wood stove", "snow load",
   "travel(ing|ling)? to", "vaccin", "malaria", "pregnan", "childbirth", "infant", "baby",
 ]

@@ -37,10 +37,20 @@ def main():
         L.ACTIVE_TOOLS = [t for t in L.ACTIVE_TOOLS if not t["function"]["name"].startswith("library_")]
         L.SYSTEM = L.SYSTEM.replace(L.librarian.PROMPT, "")
     L.state["think"] = think
+    qs = json.loads(Path(args[args.index("--qfile") + 1]).read_text()) if "--qfile" in args else QUESTIONS
+    if "--warm" in args:                        # pre-read the instructions first, as the app does, so Q1 isn't inflated
+        t0 = time.time(); L.prewarm(); print(f"prewarm: {L.state['warm']} ({time.time() - t0:.0f} s)", flush=True)
     results = []
-    for n, q in enumerate(QUESTIONS, 1):
+    for n, item in enumerate(qs, 1):
         if only and n not in only: continue
-        messages = [{"role": "system", "content": L.SYSTEM}, {"role": "user", "content": q}]
+        turns = item if isinstance(item, list) else [item]      # a list = one chat with follow-ups
+        messages = [{"role": "system", "content": L.SYSTEM}]
+        for q in turns:
+            messages.append({"role": "user", "content": q})
+            results.append(ask_one(n, q, think, messages))
+            out_path.write_text(json.dumps(results, indent=1, ensure_ascii=False))
+
+def ask_one(n, q, think, messages):
         ev, text, runs, timings, t0 = [], [], [], [], time.time()
         print(f"\n=== Q{n} ({'think' if think else 'no-think'}): {q}", flush=True)
         try:
@@ -54,14 +64,14 @@ def main():
         except Exception as e:
             ev.append(["error", repr(e)])
         reply = "".join(text)
+        messages.append({"role": "assistant", "content": reply})
         audit = L.audit(reply, runs, q, L.tool_history(messages))
         cw, srcs = L.librarian.check_citations(reply, messages)
         secs = round(time.time() - t0)
         prompt_tok = sum(t.get("prompt_n", 0) for t in timings); gen_tok = sum(t.get("predicted_n", 0) for t in timings)
         print(f"  {secs} s, read {prompt_tok} new prompt tok, wrote {gen_tok} tok; audit {len(audit)}, citation warnings {len(cw)}", flush=True)
-        results.append({"n": n, "q": q, "think": think, "secs": secs, "prompt_tok": prompt_tok, "gen_tok": gen_tok,
-                        "reply": reply, "events": ev, "audit": audit, "citation_warnings": cw, "sources": srcs})
-        out_path.write_text(json.dumps(results, indent=1, ensure_ascii=False))
+        return {"n": n, "q": q, "think": think, "secs": secs, "prompt_tok": prompt_tok, "gen_tok": gen_tok,
+                "reply": reply, "events": ev, "audit": audit, "citation_warnings": cw, "sources": srcs}
 
 if __name__ == "__main__":
     main()

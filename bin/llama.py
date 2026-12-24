@@ -134,23 +134,19 @@ def rails(text):
     return warn
 
 # ---------- talking to the server ----------
-LENGTH_NUDGE = ("\n\n(Style for this answer: lead with the direct answer, EXCEPT for calculations: work them "
-                "step by step first and state the final number only at the end, after the work. Under ~250 words "
-                "unless I asked for depth. Offer to go deeper instead of covering everything.)")
+LENGTH_NUDGE = ("\n\n(Lead with the direct answer, EXCEPT calculations: run them first and give the number only "
+                "after the work. Under ~250 words unless I asked for depth.)")
 
 # ---------- hands v1: sandboxed python (see ~/ai/hands) ----------
 CALC = ("127.0.0.1", 8412)
 TOOLS = [{"type": "function", "function": {
     "name": "python",
-    "description": ("CALCULATOR ONLY. Run Python 3 in an offline sandbox (no network, no files, 10 s CPU) and get its output. "
-                    "It CANNOT see this computer: its filesystem is an empty fake, so never use it to read files, list "
-                    "folders or run commands (use the shell/probe tools for that). "
-                    "Use it for EVERY calculation, unit conversion, numeric check, or counting task. The value of "
-                    "a final bare expression is shown, like a REPL; print() anything else. Preloaded: math (and "
-                    "from math import *), cmath, fractions, decimal, statistics, itertools. Physical constants are ALREADY "
-                    "DEFINED as plain variables (SI units, don't import them): c, e, h, hbar, k_B, N_A, eps0, mu0, "
-                    "m_e, m_p, a0, G, g, R, sigma_SB, alpha. numpy and scipy can be imported. Use floats, not Decimal, "
-                    "and print results in scientific notation (e.g. f'{x:.4g}') so tiny values don't round to 0."),
+    "description": ("CALCULATOR ONLY: Python 3 in an offline sandbox (no network, 10 s CPU). It CANNOT see this "
+                    "computer (empty fake filesystem): never use it to read files or run commands. Use it for every "
+                    "calculation, conversion or count. A final bare expression is shown like a REPL; print() the rest. "
+                    "Preloaded: math (*), cmath, fractions, statistics, itertools; SI constants as plain variables: c, e, "
+                    "h, hbar, k_B, N_A, eps0, mu0, m_e, m_p, a0, G, g, R, sigma_SB, alpha. numpy/scipy importable. "
+                    "Use floats and f'{x:.4g}' so tiny values don't round to 0."),
     "parameters": {"type": "object", "properties": {"code": {"type": "string", "description": "Python source"}},
                    "required": ["code"]}}}]
 
@@ -171,23 +167,16 @@ if HANDS:
                             "- No internet, no file access. One tool: `python` (offline sandbox calculator).")
     SYSTEM += """
 
-TOOL: python (offline sandbox, no network, no files)
-- You do arithmetic badly in your head. For ANY number you state that requires computation (products,
-  powers, logs, unit conversions, physics formulas, counting digits/bits), call python FIRST and quote its
-  output. Never state a computed number that didn't come from a tool run in this answer.
-- Constants are preloaded (c, e, h, hbar, k_B, eps0, mu0, m_e, a0, ...): use them instead of recalling values.
-- Keep code short; put several calculations in one call. Show the key result with its units in your answer.
-- Every number in your answer, including intermediate steps in a "setup", must appear in tool output.
-  If you want to show an intermediate value, print it. Otherwise show the formula only, without numbers.
-- If the tool output disagrees with what you expected, trust the tool and say so.
-- When asked to write AND run code, you must actually call python with it. Never write "Output:" or
-  show results for code you did not run in this answer. If you didn't run it, say "not run".
-- Run the tools FIRST, then write the answer once. Don't write a full answer and then run code and rewrite it.
-- Results (wire gauge, fuse size, part values) must be COMPUTED in the code (e.g. pick from a table with a
-  comparison), never typed into a print string or a dict and printed back (res = {'x': 57.3}).
-- If you show a final program, run THAT exact program (not a different draft) and show its real output.
-- If you change an assumption after a run (e.g. an efficiency), run the calculation again. Your answer's
-  numbers must match the tool's numbers exactly.
+TOOL: python (offline sandbox calculator)
+- Your mental arithmetic is unreliable. Every number you state that needs computing (arithmetic, conversions,
+  formulas, counts), including intermediate steps, must come from a python run in this answer, quoted with units.
+  Otherwise show the formula without numbers.
+- Run python BEFORE you state any computed result. Never write an answer (or a guess at the result) and then run
+  code and rewrite it: the user sees both.
+- Constants are preloaded (c, e, h, hbar, k_B, eps0, mu0, m_e, a0, ...): use them. Several calculations per call.
+- Compute results in the code (e.g. pick a wire gauge by comparison); never type a result into a print or dict.
+- Never show "Output:" for code you didn't run in this answer: say "not run". If you show a final program, run
+  THAT program. If you change an assumption, rerun. If the tool disagrees with you, trust the tool and say so.
 """
 
 def run_python(code):
@@ -220,10 +209,9 @@ def stream(messages, hold=None):
     used_tools, plain = False, False
     lib_used, turn_start = {"search": 0, "read": 0}, len(messages)
     q = messages[-1].get("content") if messages and messages[-1].get("role") == "user" else None
-    if LIBRARY and isinstance(q, str) and librarian.auto_topic(q):
-        # safety/how-to facts: one library search is done for the model (in L1 it skipped the library and
-        # repeated old mistakes). It still chooses what to read. Appended for good, so the prompt cache holds.
-        words = librarian.auto_words(q)
+    for words, reads in (librarian.auto_plan(q, messages) if LIBRARY and isinstance(q, str) else []):
+        # in-domain facts: the search (and reading the best official hits) is done for the model: in L1 it skipped
+        # the library and repeated old mistakes, and it read the top hit anyway. Appended for good (prompt cache).
         call = {"id": f"auto{len(messages)}", "type": "function",
                 "function": {"name": "library_search", "arguments": json.dumps({"words": words})}}
         out = librarian.run("library_search", {"words": words}, lib_used)
@@ -231,6 +219,14 @@ def stream(messages, hold=None):
         yield "tool_result", out
         messages.append({"role": "assistant", "content": "", "tool_calls": [call]})
         messages.append({"role": "tool", "tool_call_id": call["id"], "content": out})
+        for k, pid in enumerate(reads):
+            rcall = {"id": f"auto{len(messages)}r{k}", "type": "function",
+                     "function": {"name": "library_read", "arguments": json.dumps({"id": pid})}}
+            rout = librarian.run("library_read", {"id": pid}, lib_used)
+            yield "tool", librarian.label("library_read", {"id": pid}) + "  (automatic)"
+            yield "tool_result", rout
+            messages.append({"role": "assistant", "content": "", "tool_calls": [rcall]})
+            messages.append({"role": "tool", "tool_call_id": rcall["id"], "content": rout})
     for _round in range(12):
         calls = {}
         finish = None
@@ -340,7 +336,25 @@ def _stream_once(messages, hold, calls, think=None):
     # So the time stamp + style nudge are frozen onto each user message when it is first sent,
     # and old tool outputs are folded only when the chat is genuinely getting full (and stay folded).
     last_user = max((i for i, m in enumerate(messages) if m["role"] == "user"), default=0)
-    if sum(len(m.get("content") or "") for m in messages) > CTX * 2:      # ~half the context (≈4 chars/token)
+    size = sum(len(m.get("_sent") or m.get("content") or "") for m in messages)
+    if LIBRARY and size > CTX and last_user == len(messages) - 1:
+        # rolling fold (chat over ~1/4 full): when a new question starts, shrink the PREVIOUS turn's library menus
+        # and the passages its answer didn't cite. Only that turn is re-read (a few hundred tokens, ~10 s), instead
+        # of the whole chat at once later when the big fold below kicks in (3-5 min).
+        prev_user = max((i for i, m in enumerate(messages[:last_user]) if m["role"] == "user"), default=None)
+        if prev_user is not None:
+            turn = messages[prev_user:last_user]
+            cited = {i for m in turn if m["role"] == "assistant" for i in librarian.CITE.findall(m.get("content") or "")}
+            for m in turn:
+                c = m.get("content") or ""
+                if m["role"] != "tool" or m.get("_folded") or not c.startswith((librarian.MENU_HEAD, librarian.READ_HEAD)):
+                    continue
+                if c.startswith(librarian.READ_HEAD) and set(librarian.ID_LINE.findall(c)) & cited:
+                    continue
+                first = c.split("\n", 1)[0]
+                m["_sent"] = first[:160] + " … (folded: not cited; read it again if needed)"
+                m["_folded"] = True
+    if size > CTX * 2:      # ~half the context (≈4 chars/token)
         for m in messages[:last_user]:
             if m["role"] == "tool" and not m.get("_folded") and len(m.get("content") or "") > 400:
                 m["_sent"] = look.collapse(m["content"]) + " (older output, folded; re-run to see it all)"

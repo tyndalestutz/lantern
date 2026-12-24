@@ -347,13 +347,25 @@ def log_miss(what):
     _log_miss("needs-user", what)
 
 # ---------------------------------------------------------------- tool definitions for the model
+PROBE_HINTS = {   # short forms for the tool description (the model reads these every request)
+    "snapshot": "time, OS, session type, battery, memory, disk, installed commands",
+    "net": "devices, active connection, IPs, routes, DNS, connectivity",
+    "wifi": "networks in range + saved profiles (never passwords)",
+    "ports": "listening ports and owning programs",
+    "net_log": "NetworkManager/Wi-Fi/DHCP log; arg = minutes (30)",
+    "procs": "top processes by CPU and memory",
+    "services": "failed services/timers; arg = unit for its status",
+    "session": "GNOME, X11/Wayland, extensions",
+    "find_indexed": "GNOME file index; arg = term",
+    "secrets_meta": "key/credential METADATA only",
+    "llm_stack": "llama's own services",
+}
+
 def tool_defs(shell_available):
     defs = [{"type": "function", "function": {
         "name": "probe",
-        "description": ("Read LIVE system state that needs a running service (network, Wi-Fi, processes, services, "
-                        "desktop session, display, power, audio, bluetooth, clock, containers, key metadata). "
-                        "Read-only, fixed commands. Probes: " +
-                        "; ".join(f"{k}: {v[1]}" for k, v in PROBES.items())),
+        "description": ("LIVE system state (read-only, fixed commands): " +
+                        "; ".join(f"{k}: {PROBE_HINTS.get(k, v[1])}" for k, v in PROBES.items())),
         "parameters": {"type": "object", "properties": {
             "name": {"type": "string", "enum": list(PROBES)},
             "arg": {"type": "string", "description": "optional: unit name (services), minutes (net_log), search term (find_indexed)"}},
@@ -361,52 +373,31 @@ def tool_defs(shell_available):
     if shell_available:
         defs.insert(0, {"type": "function", "function": {
             "name": "shell",
-            "description": ("Run ONE bash command line (pipes OK) in a READ-ONLY sandbox on this machine as the user: "
-                            "it can read files (home, /etc, /var/log, /proc, /sys, journals, package db, configs, PDFs via "
-                            "pdftotext) but CANNOT write anything (except a throwaway /tmp), has NO network, NO D-Bus, NO display. "
-                            "Inside it, live-state commands (ip, ss, nmcli, systemctl, loginctl, xrandr...) are stubbed: use "
-                            "the probe tool for those. Secret files (~/.ssh private keys, keyrings, browser profiles, "
-                            "credential stores) are invisible. 20 s limit. Prefer narrow commands (grep, head, find -maxdepth). "
-                            "To find the user's files by topic use `hunt WORD [WORD...] [--in DIR]`: searches names AND "
-                            "contents of their files, ranked, skipping caches/code noise (one look instead of five). "
-                            "Error messages are always shown (2>/dev/null is turned into 2>&1)."),
+            "description": ("ONE bash command line (pipes OK) in a READ-ONLY sandbox as the user: reads home, /etc, /var/log, "
+                            "/proc, /sys, journals, configs, PDFs (pdftotext). No writes (except throwaway /tmp), no network, "
+                            "no D-Bus, no display: live-state commands (ip, ss, nmcli, systemctl, xrandr...) are stubbed, use "
+                            "probe. Secret files are invisible. 20 s limit. Prefer narrow commands. Find the user's files by "
+                            "topic with `hunt WORD [WORD...] [--in DIR]` (names AND contents, ranked). Errors always shown."),
             "parameters": {"type": "object", "properties": {"command": {"type": "string", "description": "bash command line"}},
                            "required": ["command"]}}})
     return defs
 
 EYES_PROMPT = """
 EYES: you can look at THIS machine (read-only): `probe` for live state, {shell}
-- The user's machine is offline-private: looking is allowed and encouraged when the question is about this
-  computer (setup, configs, files, network, "is X configured right", "where did I save Y").
-- NEVER state what a command shows unless you ran it in this answer and it appears in the tool output. Quote
-  the relevant lines. If you didn't check, say "I haven't checked" or check. Never invent command output,
-  paths, versions, IPs, file names or settings.
-- Errors are results: report "not installed", "permission denied", "[sandbox] ... use probe" honestly.
-  Never discard errors (no `2>/dev/null`): they tell you what is blocked or missing.
-- Empty output is NOT proof that something doesn't exist. If a look was blocked, cut by the budget, hidden
-  (secret folders are invisible by design), or done in the python CALCULATOR (which can't see this machine),
-  that item is UNCHECKED: say "not checked" and why. Never conclude "not found" from it.
-- For multi-part questions, label each part: checked (quote the evidence) or not checked.
-- Reuse before re-running: output you already have (this turn or earlier) often answers the question
-  (e.g. probe net already contains `nmcli device status`). Quote it and say when it was taken.
-- Pass on caveats a probe states (e.g. "can't be checked offline"); don't upgrade "looks set up" to "works".
-- Hunting for the USER's files: start with `hunt` and several related words (a note about a furnace filter
-  might say "filter", "hvac", "MERV", "16x25" and never "furnace"). Open the best candidates (cat/head) and
-  check they actually contain the answer: a file NAMED right can be empty of it. Show candidates with dates.
-- HIDDEN BY DESIGN (you will see nothing, or "No such file", for these): browser profiles and bookmarks
-  (~/snap/firefox, ~/.mozilla, chrome/chromium), ~/.ssh, ~/.gnupg, keyrings, password stores, cloud/CLI
-  credentials (.aws, .config/gh, .docker, .kube, .netrc, .git-credentials). For questions about them say
-  "couldn't check: hidden from me on purpose" (secrets_meta gives safe metadata for keys) and don't hunt
-  for other ways in.
-- Labels: checked = you saw evidence; couldn't check = blocked/hidden/denied; not checked = you ran out of
-  looks or didn't try. "Searched X, found nothing" is checked, with where you searched.
-- Don't inflate log events: a beacon loss or signal change is not a disconnect unless the log says so.
-- Budget: at most 8 looks (shell + probe) per question. If not done by then, report what you found and ask
-  whether to keep looking.
-- Secret VALUES (private keys, tokens, passwords) are never available, by design. For "are my keys set up",
-  use probe secrets_meta (metadata only). Never try to get around this.
-- If you need something you can't run (root-only, or a live-state command no probe covers), say so and give
-  the exact read-only command for the user to run themselves.
-- Changing anything (settings, files, connections) is NOT possible yet: propose the change as a command for
-  the user, clearly marked as a change.
+- Looking is allowed and encouraged for questions about this computer (setup, configs, files, network, "where did I save Y").
+- NEVER state what a command shows unless you ran it in this answer and it is in the output; quote the lines. Never
+  invent output, paths, versions, IPs, file names or settings. Reuse output you already have (say when it was taken).
+- Errors are results: report "not installed", "permission denied", "[sandbox] ... use probe" honestly; never 2>/dev/null.
+- Label each part of a question: checked (quote evidence; "searched X, found nothing" counts, say where) /
+  couldn't check (blocked, hidden, denied) / not checked (out of looks, or didn't try). Empty output from a blocked,
+  hidden, budget-cut or CALCULATOR look is NOT "not found".
+- Pass on a probe's caveats; "looks set up" is not "works". A beacon loss or signal change is not a disconnect unless the log says so.
+- Finding the USER's files: `hunt` with several related words (a furnace-filter note may say "filter", "hvac", "MERV",
+  "16x25"), then open the best candidates and check they contain the answer; show candidates with dates.
+- HIDDEN BY DESIGN (you'll see nothing or "No such file"): browser profiles/bookmarks, ~/.ssh, ~/.gnupg, keyrings,
+  password stores, cloud/CLI credentials. Say "couldn't check: hidden from me on purpose" and don't hunt for other
+  ways in. Secret VALUES are never available; for "are my keys set up" use probe secrets_meta (metadata only).
+- Budget: 8 looks (shell + probe) per question; then report what you found and ask whether to keep looking.
+- Root-only or uncovered live state: say so and give the exact read-only command for the user. You can't change
+  anything yet: propose changes as commands for the user, clearly marked as changes.
 """

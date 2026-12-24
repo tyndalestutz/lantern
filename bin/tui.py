@@ -125,7 +125,7 @@ class Transcript(UIControl):
         return False
 
 
-COMMANDS = {"/help", "/think", "/reset", "/clear", "/stats", "/copy", "/code", "/save", "/quit", "/exit"}
+COMMANDS = {"/help", "/bad", "/think", "/reset", "/clear", "/stats", "/copy", "/code", "/save", "/quit", "/exit"}
 
 def run(L, messages):
     tr = Transcript(L)
@@ -252,8 +252,27 @@ def run(L, messages):
         if c in ("/quit", "/exit", "/q"):
             app.exit(); return
         if c == "/help":
-            note(L.HELP + "\n/copy    copy the whole last reply to the clipboard (raw markdown)\n/copy all  copy the whole conversation (use this when you can't select past the screen edge)\n/code    copy just the last code block (use this for commands: screen-wrapped lines break when pasted)\n/save    write this chat (raw markdown, LaTeX intact) to ~/ai/scratch/ (command outputs folded; /save full keeps them)\n"
+            note(L.HELP + "\n/bad [note]  flag the last answer as wrong (saved locally with its sources, for fixing)\n/copy    copy the whole last reply to the clipboard (raw markdown)\n/copy all  copy the whole conversation (use this when you can't select past the screen edge)\n/code    copy just the last code block (use this for commands: screen-wrapped lines break when pasted)\n/save    write this chat (raw markdown, LaTeX intact) to ~/ai/scratch/ (command outputs folded; /save full keeps them)\n"
                           "scroll   mouse wheel, ↑/↓ or PgUp/PgDn · drag selects (terminal) · Ctrl+Shift+C copies · /copy grabs a whole reply · Esc stops a reply")
+        elif c.startswith("/bad"):
+            # flag the last answer as wrong: question, what the library gave it, answer, warnings → a local file
+            # (gitignored) that becomes the regression list and the shopping list for new sources
+            ui = max((k for k, m in enumerate(messages) if m["role"] == "user"), default=None)
+            if ui is None or not last["raw"]:
+                note("nothing to flag yet"); return
+            turn = messages[ui:]
+            calls = [f"{t['function']['name']} {t['function']['arguments']}" for m in turn for t in (m.get("tool_calls") or [])]
+            warns, srcs = L.librarian.check_citations(last["raw"], messages)
+            SCRATCH.mkdir(parents=True, exist_ok=True)
+            f = SCRATCH / "bad-answers.md"
+            with open(f, "a") as fh:
+                fh.write(f"\n## {datetime.now():%Y-%m-%d %H:%M} · {L.MODEL} · think {'on' if L.state['think'] else 'off'}\n"
+                         f"note: {q[4:].strip() or '-'}\n\nQ: {L.librarian.typed(messages[ui].get('content') or '')}\n\n"
+                         f"tools:\n" + "".join(f"- {x[:200]}\n" for x in calls) +
+                         "sources:\n" + "".join(f"- {x}\n" for x in srcs) + "warnings:\n" + "".join(f"- {x}\n" for x in warns) +
+                         f"\nA:\n{last['raw']}\n")
+            os.chmod(f, 0o600)
+            note(f"flagged → {f} (thanks: this becomes a test case)")
         elif c == "/think":
             L.state["think"] = not L.state["think"]
             note(f"thinking {'on: slower, more careful' if L.state['think'] else 'off'}")

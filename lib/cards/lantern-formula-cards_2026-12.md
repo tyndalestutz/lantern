@@ -44,7 +44,10 @@ green (fresh-cut) wood weighs much more. Treat any pounds-to-cords answer as an 
 Worked example: 3 lb per hour around the clock for 30 days = 3 × 24 × 30 = 2,160 lb.
 At 3,500 to 4,500 lb per cord that is about 0.5 to 0.6 of a cord per month.
 
-## Bleach for drinking water: drops versus teaspoons
+## Bleach for drinking water: how much bleach per gallon or bucket, drops versus teaspoons
+
+Stronger bleach needs FEWER drops: 8.25% bleach takes 6 drops per gallon, 6% takes 8, older 5.25% bleach about 8.
+Never scale the drops up for a stronger bleach. If the strength is unknown, ask or check the label.
 
 Drop size varies with the dropper, so drops and teaspoons do not convert exactly. The EPA emergency table itself
 implies about 64 drops per teaspoon in its 6% column and about 96 in its 8.25% column. Count drops when you can.

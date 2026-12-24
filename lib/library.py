@@ -619,13 +619,17 @@ STOP = set("""a an the i me my we you your how do does did can could would shoul
 was were be been it its this that these those what which who whom when where why and or not no some any all each
 much many get make use using want need way into about out up down please tell give find much per
 lot lots found says say here there so right now roughly around still ok okay exactly really just like also then than
-if will i'm im it's got have has had my mine our your""".split())
+if will i'm im it's got have has had my mine our your
+whats what's they them their there's theres stuff thing things kinda gonna wanna dude buddy guy guys since last
+pretty bit hrs hr ok safe still good fine anyway anything something maybe probably""".split())
+# "safe" and "ok" carry no topic: every safety passage says "safe". "hrs"/"hr": the number matters, the docs say "hours".
 
 def query_terms(text, syn):
     """-> list of groups; each group is a list of alternatives (a word or a "quoted phrase")."""
     groups = [[p.lower()] for p in re.findall(r'"([^"]+)"', text)]
     rest = re.sub(r'"[^"]*"', " ", text)
     for w in re.findall(r"[a-z0-9]+(?:[.'][a-z0-9]+)*", rest.lower()):
+        w = re.sub(r"'s$", "", w)
         if w in STOP or (len(w) < 2 and not w.isdigit()): continue
         g = syn.get(w, [w])
         if g not in groups: groups.append(g)
@@ -658,7 +662,9 @@ def search(text, n=8, per_doc=2, c=None):
     for r in rows:
         hay = r[11]
         cov = sum(1 for p in pats if p.search(hay)) / len(groups)
-        scored.append((r[1] * tw.get(r[2], 1.0) * (0.25 + 0.75 * cov * cov), r + (cov,)))
+        sec = r[6] or ""
+        crowd = 0.4 if re.search(r"score -\d", sec) else 0.7 if re.match(r"Question\b", sec.split(" › ")[-1]) else 1.0
+        scored.append((r[1] * tw.get(r[2], 1.0) * crowd * (0.25 + 0.75 * cov * cov), r + (cov,)))
     scored.sort(key=lambda x: x[0])
     out, per = [], {}
     for s, r in scored:
