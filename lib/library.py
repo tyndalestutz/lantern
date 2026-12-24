@@ -621,7 +621,7 @@ much many get make use using want need way into about out up down please tell gi
 lot lots found says say here there so right now roughly around still ok okay exactly really just like also then than
 if will i'm im it's got have has had my mine our your
 whats what's they them their there's theres stuff thing things kinda gonna wanna dude buddy guy guys since last
-pretty bit hrs hr ok safe still good fine anyway anything something maybe probably""".split())
+pretty bit hrs hr ok safe still good fine anyway anything something maybe probably hey i've ive i'd i'll k""".split())
 # "safe" and "ok" carry no topic: every safety passage says "safe". "hrs"/"hr": the number matters, the docs say "hours".
 
 def query_terms(text, syn):

@@ -51,6 +51,9 @@ LIBRARY (offline documents; tools library_search, library_read)
 - Cite each library fact right after it, exactly like [L:606708]; only passages you READ; never invent an id.
 - Quote a number's exact words or table row before using it. From a rate (per gallon/kg/hour), compute with python;
   don't guess between table rows.
+- Medicines: look up what each product contains (brand articles list the active ingredients; formulas vary) and
+  each medicine the user takes ("taking X with other medicines") before judging doses or interactions. Dose numbers
+  must come from a passage you read; if none has them, say so and give no number from memory.
 - Prefer official > reference > community. If sources disagree, say so and give both with their sources. Note old
   dates on safety advice.
 - Not in the library: say so, then answer labelled "from memory, unverified".
@@ -247,7 +250,15 @@ def _check(text, messages):
         # the model often uses what it read without citing it: list what it READ this turn, so the user can check
         start = max((k for k, m in enumerate(messages) if m.get("role") == "user"), default=0)
         read = sorted(set(passages_read(messages[start:])), key=int)
-        if not read: return [], []
+        if not read:
+            # an in-domain answer that read nothing: dose-like numbers came from memory
+            q = next((m.get("content") or "" for m in reversed(messages) if m.get("role") == "user"), "")
+            doses = [m.group(0).strip() for m in PAIR.finditer(text)
+                     if re.search(r"(?i)mg|ml|caplet|tablet|capsule|liquicap|pill|dose|drop|teaspoon|tsp", m.group(2))]
+            if doses and auto_topic(q):
+                return (["dose number(s) from memory, not from the library: " + ", ".join(list(dict.fromkeys(doses))[:6])
+                         + ". Check the package label."], [])
+            return [], []
         bodies = {i: t for i, t in passages_read(messages[start:]).items()}
         other = "\n".join(m.get("content") or "" for m in messages[start:] if m.get("role") == "user" or
                           (m.get("role") == "tool" and not (m.get("content") or "").startswith((MENU_HEAD, READ_HEAD))))
@@ -273,7 +284,7 @@ def _check(text, messages):
 
 UNIT = (r"(drops?|teaspoons?|tsp|tablespoons?|tbsp|cups?|quarts?|gallons?|gal|liters?|litres?|ml|mg|g|kg|lbs?|pounds?|"
         r"ounces?|oz|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|feet|foot|ft|inches?|in|miles?|mi|km|meters?|m|"
-        r"degrees?|°[fc]?|percent|%|parts?|times)")
+        r"degrees?|°[fc]?|percent|%|parts?|times|caplets?|tablets?|capsules?|liquicaps?|pills?|doses?)")
 PAIR = re.compile(r"(?<![\w./])(\d+(?:\.\d+)?(?:/\d+)?)\s*(?:-|to|–)?\s*" + UNIT + r"(?![a-z])(?:\s+(?:per|each|a|for every)\s+([a-z]+))?", re.I)
 
 def _stem(u):

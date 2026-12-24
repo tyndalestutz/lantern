@@ -323,6 +323,8 @@ def run(L, messages):
                         txt += f"\n👁 $ {a.get('command', '')}"
                     elif fn["name"] == "probe":
                         txt += f"\n👁 probe {a.get('name', '')} {a.get('arg') or ''}".rstrip()
+                    elif fn["name"].startswith("library_"):
+                        txt += "\n" + L.librarian.label(fn["name"], a)
                     else:
                         txt += f"\n```python\n{a.get('code', '')}\n```"
                 return f"## {m['role']}\n\n{txt.strip()}"

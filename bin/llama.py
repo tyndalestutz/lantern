@@ -227,12 +227,18 @@ def stream(messages, hold=None):
             yield "tool_result", rout
             messages.append({"role": "assistant", "content": "", "tool_calls": [rcall]})
             messages.append({"role": "tool", "tool_call_id": rcall["id"], "content": rout})
+    refused = 0                         # tool calls in a row that were refused for budget
     for _round in range(12):
         calls = {}
         finish = None
         thought, said = [], False
         retry_plain = False
-        for ev in _stream_once(messages, hold, calls, think=False if plain else None):
+        # a model that keeps calling tools after its budget is spent (or near the round limit) used to end with
+        # NO answer: make it answer now. tool_choice "none" keeps the tools in the prompt, so the cache holds.
+        final = refused >= 2 or _round >= 10
+        if final and refused >= 2:
+            yield "note", "(tool budget used up; asking for the answer from what it read)"
+        for ev in _stream_once(messages, hold, calls, think=False if plain else None, no_tools=final):
             if ev[0] == "finish":
                 finish = ev[1]
                 if finish == "tool_calls" or calls:
@@ -289,6 +295,7 @@ def stream(messages, hold=None):
             if name in ("library_search", "library_read") and LIBRARY:
                 yield "tool", librarian.label(name, args)
                 out = librarian.run(name, args, lib_used)
+                refused = refused + 1 if out.startswith("[budget reached") else 0
                 yield "tool_result", out
                 messages.append({"role": "tool", "tool_call_id": t["id"], "content": out})
                 continue
@@ -300,6 +307,7 @@ def stream(messages, hold=None):
                 if looks > LOOK_BUDGET:
                     out = (f"[budget reached: {LOOK_BUDGET} looks this question. Stop looking; report what you found, "
                            "say what's still unknown, and ask whether to keep looking.]")
+                    refused += 1
                 elif name == "shell" and hidden_tried and look.hidden_hit(str(args.get("command", ""))):
                     out = (f"[not run by llama: {look.hidden_hit(str(args.get('command', '')))} is hidden from you by design "
                            "and you already tried once this question. Don't look for other ways in: tell the user "
@@ -330,7 +338,7 @@ def stream(messages, hold=None):
             messages.append({"role": "tool", "tool_call_id": t["id"], "content": f"(unknown tool {name})"})
     yield "finish", "tool_limit"
 
-def _stream_once(messages, hold, calls, think=None):
+def _stream_once(messages, hold, calls, think=None, no_tools=False):
     # SPEED RULE: anything already sent must be sent byte-for-byte the same next time, or the
     # server's prompt cache breaks and it re-reads the whole chat (~47 tok/s here: minutes).
     # So the time stamp + style nudge are frozen onto each user message when it is first sent,
@@ -375,6 +383,12 @@ def _stream_once(messages, hold, calls, think=None):
             "chat_template_kwargs": {"enable_thinking": state["think"] if think is None else think}}
     if ACTIVE_TOOLS:
         body["tools"] = ACTIVE_TOOLS
+        if no_tools:
+            # not saved in the chat (the prompt cache only needs what came before to stay the same)
+            body["tool_choice"] = "none"
+            body["messages"] = send + [{"role": "user", "content": (
+                "(llama: no more tool calls are possible for this question. Write your answer now from what you "
+                "already read, and say plainly what the library didn't have.)")}]
     req = urllib.request.Request(URL + "/v1/chat/completions", method="POST",
                                  headers=HDRS, data=json.dumps(body).encode())
     with urllib.request.urlopen(req, timeout=300) as r:

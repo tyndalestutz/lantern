@@ -163,6 +163,14 @@ snakebite = ["snake", "bite"]
 bit = ["bite", "bitten"]
 labor = ["labour", "delivery", "birth"]
 gal = ["gallon", "gallons"]
+mucinex = ["guaifenesin"]
+robitussin = ["dextromethorphan", "guaifenesin"]
+sudafed = ["pseudoephedrine", "phenylephrine"]
+zoloft = ["sertraline"]
+prozac = ["fluoxetine"]
+lexapro = ["escitalopram"]
+caugh = ["cough"]
+dayquill = ["dayquil"]
 outage = ["power"]
 generator = ["generators"]
 
@@ -231,7 +239,7 @@ topics = [
   "food", "fridge", "refrigerat", "freezer", "frozen", "milk", "meat", "leftover", "canning", "can(ned)? goods", "spoil",
   "power (outage|is out|out)", "outage", "blackout", "generator", "carbon monoxide", "co (alarm|detector|poison)",
   "dose", "dosage", "mg\\b", "medicine", "medication", "paracetamol", "acetaminophen", "ibuprofen", "aspirin", "antibiotic",
-  "cut (my|his|her|their|our)", "deep cut", "stitches", "laceration", "tylenol", "motrin", "advil", "benadryl", "clorox", "bleech", "temp of", "baofeng", "genny", "grill", "fever", "wound", "bleed", "tourniquet", "burn(s|ed)? (my|his|her|on|from)", "burned", "scald", "fracture", "splint", "cpr", "choking", "shock\\b",
+  "dayquil", "nyquil", "mucinex", "robitussin", "sudafed", "zyrtec", "claritin", "cough", "cold medicine", "flu", "decongestant", "antihistamine", "interact", "mix (it |them )?with", "safe to take", "can i take", "(zoloft|prozac|lexapro|sertraline|ssri)", "cut (my|his|her|their|our)", "deep cut", "stitches", "laceration", "tylenol", "motrin", "advil", "benadryl", "clorox", "bleech", "temp of", "baofeng", "genny", "grill", "fever", "wound", "bleed", "tourniquet", "burn(s|ed)? (my|his|her|on|from)", "burned", "scald", "fracture", "splint", "cpr", "choking", "shock\\b",
   "hypotherm", "shiver", "lips are blue", "in labor", "labou?r", "water broke", "eggs", "pipes? (froze|frozen|burst)", "frostbite", "heat (stroke|exhaustion)", "dehydrat", "poison", "toxic", "bit(e|ten)?\\b", "sting", "ticks?\\b", "snake",
   "mushroom", "forag", "edible", "wild plant", "berries",
   "rodent", "mouse", "mice", "droppings", "hantavirus", "mold",
