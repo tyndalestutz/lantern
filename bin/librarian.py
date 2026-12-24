@@ -343,6 +343,49 @@ def faithfulness(text, bodies, other):
     if nowhere: out.append("uncited number(s) not found in anything it read or computed: " + ", ".join(nowhere[:6]))
     return out
 
+# ---------- /src: let the user see what an answer rested on ----------
+CTRL = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b.|[\x00-\x08\x0b-\x1f\x7f\x80-\x9f]")
+
+def safe(text):
+    """Library text is untrusted: strip terminal control sequences before it is shown on screen."""
+    return CTRL.sub("", text or "")
+
+def turn_sources(messages):
+    """[(id, cited?)] for the last answer: cited passages first, then ones it read but didn't cite."""
+    ui = max((k for k, m in enumerate(messages) if m.get("role") == "user"), default=0)
+    turn = messages[ui:]
+    reply = next((m.get("content") or "" for m in reversed(turn) if m.get("role") == "assistant" and m.get("content")), "")
+    cited = list(dict.fromkeys(CITE.findall(reply)))
+    read = [i for i in passages_read(turn) if i not in cited]
+    return [(i, True) for i in cited] + [(i, False) for i in sorted(read, key=int)]
+
+def sources_list(messages):
+    src = turn_sources(messages)
+    if not src:
+        return "no library passages behind the last answer (it didn't search, or found nothing it read)."
+    lines = []
+    for n, ((i, cited), line) in enumerate(zip(src, source_lines([i for i, _ in src])), 1):
+        lines.append(f"{n:>2}. {'cited' if cited else 'read, not cited'} · {safe(line)}")
+    return "\n".join(lines) + "\n/src N shows one in full (N from this list, or a passage id like 606709)."
+
+def show_source(arg, messages):
+    """/src N or /src ID: the passage in full with its neighbours, where it comes from, and the file."""
+    arg = arg.strip().lstrip("L:").strip()
+    if not arg.isdigit():
+        return "usage: /src (list) · /src N · /src 606709"
+    src = turn_sources(messages)
+    pid = int(src[int(arg) - 1][0]) if int(arg) <= len(src) and len(arg) <= 2 else int(arg)
+    text = lib.read(pid, around=1)
+    try:
+        c = lib.db(readonly=True)
+        path, kind, pages = c.execute("""SELECT d.path, d.kind, p.pages FROM passages p JOIN docs d ON d.id=p.doc_id
+                                         WHERE p.id=?""", (pid,)).fetchone()
+        where = f"\nfile: {path}" + (f" (PDF page {pages})" if pages else "")
+    except Exception:
+        where = ""
+    text = re.sub(rf"^\[L:{pid}\]", f"▶ [L:{pid}]", safe(text), count=1, flags=re.M)
+    return text + where + f"\n(▶ marks passage L:{pid}; the others are its neighbours, for context)"
+
 def source_lines(ids):
     srcs = []
     try:

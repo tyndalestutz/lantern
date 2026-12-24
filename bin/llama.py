@@ -4,7 +4,7 @@
   llama "question"           one-shot          (-t = thinking on)
   cat log | llama "why?"     pipe text in as context
 
-In chat: /think  /reset  /stats  /help  /quit     Enter = send, Alt+Enter = new line, Ctrl+C = stop answer
+In chat: /think  /src  /bad  /reset  /stats  /help  /quit     Enter = send, Alt+Enter = new line, Ctrl+C = stop answer
 """
 import io, json, os, re, shutil, subprocess, sys, time, urllib.request
 from pathlib import Path
@@ -1048,6 +1048,7 @@ def banner():
                             ("   /help for commands · Ctrl+D to leave", "dim")))
 
 HELP = """/think   toggle thinking (slower, more careful; capped at ~1000 tokens)
+/src [N] sources behind the last answer (/src N or /src ID shows one in full)
 /reset   clear the conversation (frees context)
 /stats   show session stats
 /quit    leave (or Ctrl+D)"""
@@ -1105,6 +1106,9 @@ def chat_loop(messages):
         if q == "/stats":
             con.print(Text(f"model {MODEL} · context {state['ctx']}/{CTX} · turns {state['turns']} · "
                            f"thinking {'on' if state['think'] else 'off'} · server RAM {server_mem()}", style="dim")); continue
+        if q == "/src" or q.startswith("/src "):
+            arg = q[4:].strip()
+            con.print(Text(librarian.show_source(arg, messages) if arg else librarian.sources_list(messages))); continue
         if q.startswith("/") and " " not in q:
             con.print(Text(f"unknown command {q}. /help lists them", style="yellow")); continue
         messages.append({"role": "user", "content": q})

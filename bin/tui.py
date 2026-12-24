@@ -125,7 +125,7 @@ class Transcript(UIControl):
         return False
 
 
-COMMANDS = {"/help", "/bad", "/think", "/reset", "/clear", "/stats", "/copy", "/code", "/save", "/quit", "/exit"}
+COMMANDS = {"/help", "/src", "/bad", "/think", "/reset", "/clear", "/stats", "/copy", "/code", "/save", "/quit", "/exit"}
 
 def run(L, messages):
     tr = Transcript(L)
@@ -252,8 +252,11 @@ def run(L, messages):
         if c in ("/quit", "/exit", "/q"):
             app.exit(); return
         if c == "/help":
-            note(L.HELP + "\n/bad [note]  flag the last answer as wrong (saved locally with its sources, for fixing)\n/copy    copy the whole last reply to the clipboard (raw markdown)\n/copy all  copy the whole conversation (use this when you can't select past the screen edge)\n/code    copy just the last code block (use this for commands: screen-wrapped lines break when pasted)\n/save    write this chat (raw markdown, LaTeX intact) to ~/ai/scratch/ (command outputs folded; /save full keeps them)\n"
+            note(L.HELP + "\n/src [N]  sources behind the last answer; /src N shows one in full\n/bad [note]  flag the last answer as wrong (saved locally with its sources, for fixing)\n/copy    copy the whole last reply to the clipboard (raw markdown)\n/copy all  copy the whole conversation (use this when you can't select past the screen edge)\n/code    copy just the last code block (use this for commands: screen-wrapped lines break when pasted)\n/save    write this chat (raw markdown, LaTeX intact) to ~/ai/scratch/ (command outputs folded; /save full keeps them)\n"
                           "scroll   mouse wheel, ↑/↓ or PgUp/PgDn · drag selects (terminal) · Ctrl+Shift+C copies · /copy grabs a whole reply · Esc stops a reply")
+        elif c == "/src" or c.startswith("/src "):
+            arg = q[4:].strip()
+            note(L.librarian.show_source(arg, messages) if arg else L.librarian.sources_list(messages), "default")
         elif c.startswith("/bad"):
             # flag the last answer as wrong: question, what the library gave it, answer, warnings → a local file
             # (gitignored) that becomes the regression list and the shopping list for new sources
